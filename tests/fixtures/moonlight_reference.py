@@ -170,8 +170,11 @@ def reference_notes() -> list[ScoreNote]:
 
 def write_reference_musicxml(path: Path) -> Path:
     """Записать эталон в MusicXML: два стана, голоса, лиги через такт."""
-    import music21 as m21
+    import music21
 
+    # Подсказки типов music21 разные в версиях 9 и 10 (в 9 `meter.TimeSignature`
+    # не экспортирован явно), поэтому модуль — как в mir.export: без проверки имён.
+    m21: Any = music21
     document = m21.stream.Score()
     document.metadata = m21.metadata.Metadata()
     document.metadata.title = "Лунная соната, такты 1–16 (эталон)"

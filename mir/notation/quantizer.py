@@ -56,6 +56,7 @@ from collections.abc import Iterable, Sequence
 from fractions import Fraction
 
 import numpy as np
+import numpy.typing as npt
 
 from mir.common.types import NoteEvent, TempoMap
 from mir.config import NotationConfig
@@ -89,7 +90,7 @@ class Grid:
         self.depth = np.array([depths.get(m, 3) for m in range(denominator + 1)], dtype=float)
         self._values = np.array([float(p) for p in self.points])
 
-    def costs(self, fraction: float, sigma: float, strength: float) -> np.ndarray:
+    def costs(self, fraction: float, sigma: float, strength: float) -> npt.NDArray[np.float64]:
         """Цена привязки к каждому узлу."""
         return ((fraction - self._values) / sigma) ** 2 + strength * self.depth
 
@@ -97,7 +98,9 @@ class Grid:
         """Узел с наименьшей ценой."""
         return self.points[int(np.argmin(self.costs(fraction, sigma, strength)))]
 
-    def allowed(self, beat: int, low: Fraction | None, high: Fraction | None) -> np.ndarray:
+    def allowed(
+        self, beat: int, low: Fraction | None, high: Fraction | None
+    ) -> npt.NDArray[np.bool_]:
         """Какие узлы лежат строго между `low` и `high` (позиции в долях от начала)."""
         mask = np.ones(len(self.points), dtype=bool)
         for k, point in enumerate(self.points):
@@ -240,7 +243,7 @@ class _Anchors:
 
 def _choose_grids(
     members: list[int],
-    on: np.ndarray,
+    on: npt.NDArray[np.float64],
     grids: list[Grid],
     known: dict[int, int],
     anchors: _Anchors,
@@ -273,8 +276,8 @@ def _choose_grids(
 def _snap(
     notes: Sequence[NoteEvent],
     members: list[int],
-    on: np.ndarray,
-    off: np.ndarray,
+    on: npt.NDArray[np.float64],
+    off: npt.NDArray[np.float64],
     staff: int,
     grids: list[Grid],
     choice: dict[int, int],
@@ -317,7 +320,9 @@ def _snap(
     return quantized
 
 
-def _viterbi(emission: np.ndarray, switch_cost: float, *, start_binary: bool = True) -> list[int]:
+def _viterbi(
+    emission: npt.NDArray[np.float64], switch_cost: float, *, start_binary: bool = True
+) -> list[int]:
     """Последовательность сеток по долям с наименьшей суммарной ценой.
 
     Первый поток начинает с двоичной сетки; остальные — с той, что выбрал

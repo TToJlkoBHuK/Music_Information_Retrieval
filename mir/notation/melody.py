@@ -47,6 +47,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+import numpy.typing as npt
 
 from mir.common.types import NoteEvent, TempoMap
 from mir.config import NotationConfig
@@ -138,7 +139,7 @@ def _on_top(
     i: int,
     members: list[int],
     notes: Sequence[NoteEvent],
-    starts: np.ndarray,
+    starts: npt.NDArray[np.float64],
     config: NotationConfig,
 ) -> bool:
     """Верхняя в аккорде, под звучащими нотами не лежит и не ниже тихой фактуры."""
@@ -166,7 +167,7 @@ def _holds(
     i: int,
     members: list[int],
     notes: Sequence[NoteEvent],
-    onsets: np.ndarray,
+    onsets: npt.NDArray[np.float64],
     beats: TempoMap,
     start: float,
 ) -> bool:
@@ -194,7 +195,7 @@ def _prominent(
     i: int,
     members: list[int],
     notes: Sequence[NoteEvent],
-    starts: np.ndarray,
+    starts: npt.NDArray[np.float64],
     config: NotationConfig,
 ) -> bool:
     """Громче медианы стана вокруг не меньше чем на `melody_velocity_margin`."""
@@ -209,7 +210,9 @@ def _chord_top(i: int, members: list[int], notes: Sequence[NoteEvent]) -> bool:
     return sum(abs(notes[j].onset - onset) <= _CHORD_SECONDS for j in members) >= 2
 
 
-def _with_neighbours(held: list[int], loud: list[int], starts: np.ndarray) -> list[int]:
+def _with_neighbours(
+    held: list[int], loud: list[int], starts: npt.NDArray[np.float64]
+) -> list[int]:
     """Держащиеся ноты и громкие рядом с ними (цепочкой)."""
     accepted = set(held)
     pending = set(loud)

@@ -21,6 +21,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
+import numpy.typing as npt
 
 from mir.common.types import NoteEvent
 from mir.notation.model import Key, spell_position
@@ -57,11 +58,11 @@ class KeyEstimate:
     alternatives: list[tuple[Key, float]] = field(default_factory=list)
 
 
-def pitch_class_histogram(notes: Sequence[NoteEvent]) -> np.ndarray:
+def pitch_class_histogram(notes: Sequence[NoteEvent]) -> npt.NDArray[np.float64]:
     """Распределение классов высоты, взвешенное длительностью."""
     weights = np.array([min(n.duration, _WEIGHT_CAP_SECONDS) for n in notes])
     classes = np.array([n.pitch % 12 for n in notes])
-    return np.bincount(classes, weights=weights, minlength=12)
+    return np.bincount(classes, weights=weights, minlength=12).astype(np.float64)
 
 
 def detect_key(notes: Sequence[NoteEvent]) -> KeyEstimate:

@@ -147,16 +147,18 @@ def pulse_accents(
     first = int(index[on_pulse].min())
     count = int(index[on_pulse].max()) - first + 1
     slot = index[on_pulse] - first
-    by_length = np.bincount(slot, weights=agogic[on_pulse], minlength=count)
-    by_bass = np.bincount(slot, weights=(agogic * low)[on_pulse], minlength=count)
-    loudest = np.zeros(count)
+    by_length = np.bincount(slot, weights=agogic[on_pulse], minlength=count).astype(np.float64)
+    by_bass = np.bincount(slot, weights=(agogic * low)[on_pulse], minlength=count).astype(
+        np.float64
+    )
+    loudest = np.zeros(count, dtype=np.float64)
     np.maximum.at(loudest, slot, velocity[on_pulse])
 
     def standard(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         spread = float(values.std())
         if spread == 0:
             return np.zeros_like(values)
-        return (values - values.mean()) / spread
+        return np.asarray((values - float(values.mean())) / spread, dtype=np.float64)
 
     return first, standard(by_length) + standard(loudest) + standard(by_bass)
 
