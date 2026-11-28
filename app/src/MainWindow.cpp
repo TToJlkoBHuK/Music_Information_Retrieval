@@ -496,13 +496,13 @@ void MainWindow::dragEnterEvent(QDragEnterEvent* event) {
 }
 
 void MainWindow::dropEvent(QDropEvent* event) {
-    const QMimeData* data = event->mimeData();
-    if (data->hasUrls() && !data->urls().isEmpty()) {
-        const QUrl url = data->urls().first();
+    const QMimeData* mime = event->mimeData();
+    if (mime->hasUrls() && !mime->urls().isEmpty()) {
+        const QUrl url = mime->urls().first();
         source_->setText(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile())
                                            : url.toString());
-    } else if (data->hasText()) {
-        source_->setText(data->text().trimmed());
+    } else if (mime->hasText()) {
+        source_->setText(mime->text().trimmed());
     }
     event->acceptProposedAction();
 }

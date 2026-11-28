@@ -10,6 +10,7 @@
 #include <QImage>
 #include <QWidget>
 
+class QBuffer;
 class QLabel;
 class QPdfDocument;
 class QScrollArea;
@@ -26,7 +27,7 @@ public:
 
     // Открыть файл. false — не открылся, показано сообщение.
     bool load(const QString& path);
-    // Закрыть документ: на Windows открытый файл нельзя удалить.
+    // Убрать страницы и показать сообщение.
     void clear(const QString& message = QString());
 
     int pageCount() const;
@@ -48,7 +49,10 @@ private:
     void render();
     double fitZoom() const;
 
+    void closeDocument();
+
     QPdfDocument* document_;
+    QBuffer* buffer_;  // PDF целиком в памяти: файл на диске не держится открытым
     QScrollArea* scroll_;
     QWidget* pages_;
     QVBoxLayout* pagesLayout_;

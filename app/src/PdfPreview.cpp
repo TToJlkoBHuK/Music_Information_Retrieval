@@ -1,6 +1,8 @@
 #include "PdfPreview.h"
 
 #include <QApplication>
+#include <QBuffer>
+#include <QFile>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPdfDocument>
@@ -24,7 +26,8 @@ constexpr double kScreenDpi = 96.0;
 
 }  // namespace
 
-PdfPreview::PdfPreview(QWidget* parent) : QWidget(parent), document_(new QPdfDocument(this)) {
+PdfPreview::PdfPreview(QWidget* parent)
+    : QWidget(parent), document_(new QPdfDocument(this)), buffer_(new QBuffer(this)) {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(4);
@@ -70,12 +73,31 @@ PdfPreview::PdfPreview(QWidget* parent) : QWidget(parent), document_(new QPdfDoc
     clear();
 }
 
-PdfPreview::~PdfPreview() { document_->close(); }
+PdfPreview::~PdfPreview() { closeDocument(); }
+
+// Документ читается из памяти, а не из файла. QPdfDocument, открыв файл
+// сам, держит его до следующей загрузки: на Windows такой файл нельзя ни
+// удалить, ни перезаписать — ни папку сеанса при выходе, ни PDF, который
+// пользователь сохранил поверх. Ноты весят сотни килобайт, память не жалко.
+void PdfPreview::closeDocument() {
+    document_->close();
+    buffer_->close();
+    buffer_->setData(QByteArray());
+}
 
 bool PdfPreview::load(const QString& path) {
-    document_->close();
+    closeDocument();
     path_ = path;
-    const QPdfDocument::Error error = document_->load(path);
+    QFile file(path);
+    QPdfDocument::Error error = QPdfDocument::Error::FileNotFound;
+    if (file.open(QIODevice::ReadOnly)) {
+        buffer_->setData(file.readAll());
+        file.close();
+        buffer_->open(QIODevice::ReadOnly);
+        // Устройство с произвольным доступом читается сразу, без ожидания.
+        document_->load(buffer_);
+        error = document_->error();
+    }
     if (error != QPdfDocument::Error::None || document_->pageCount() == 0) {
         clear(tr("Could not open the PDF: %1").arg(path));
         return false;
@@ -89,7 +111,7 @@ bool PdfPreview::load(const QString& path) {
 }
 
 void PdfPreview::clear(const QString& message) {
-    document_->close();
+    closeDocument();
     path_.clear();
     // Страницы — все виджеты макета, кроме сообщения.
     while (pagesLayout_->count() > 1) {

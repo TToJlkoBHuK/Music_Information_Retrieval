@@ -156,6 +156,8 @@ jobs:
           python-version: "3.11"
           cache: pip
 
+      # setup-python: false — иначе действие ставит себе свежий Python и
+      # подменяет им 3.11 для всех следующих шагов.
       - name: Установить Qt
         uses: jurplel/install-qt-action@v4
         with:
@@ -163,12 +165,15 @@ jobs:
           arch: win64_msvc2022_64
           modules: qtpdf
           cache: true
+          setup-python: false
 
       - name: Установить FFmpeg и Inno Setup
         run: choco install ffmpeg innosetup -y --no-progress
 
       - name: Установить зависимости
-        run: pip install -e ".[dev]"
+        run: |
+          python --version
+          pip install -e ".[dev]"
 
       - name: Собрать нативное ядро
         run: |

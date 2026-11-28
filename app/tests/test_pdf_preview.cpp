@@ -79,16 +79,26 @@ private slots:
         QVERIFY(preview.findChild<QLabel*>(QStringLiteral("previewMessage"))->isVisibleTo(&preview));
     }
 
-    void clearReleasesTheFile() {
-        // На Windows открытый файл нельзя удалить: папку сеанса не очистить.
+    void fileIsNotHeldOpen() {
+        // На Windows открытый файл нельзя ни удалить, ни перезаписать: ни
+        // папку сеанса при выходе, ни PDF, сохранённый поверх показанного.
         QTemporaryDir dir;
         const QString pdf = makePdf(dir.filePath(QStringLiteral("b.pdf")), 2);
         PdfPreview preview;
+        preview.resize(800, 600);
         QVERIFY(preview.load(pdf));
+        QVERIFY(QFile::remove(pdf));  // страницы показаны, файл свободен
+        preview.zoomIn();             // и перерисовка идёт из памяти
+        QCOMPARE(shownPages(preview), 2);
         preview.clear();
         QCOMPARE(preview.pageCount(), 0);
         QCOMPARE(shownPages(preview), 0);
-        QVERIFY(QFile::remove(pdf));
+    }
+
+    void missingFileShowsAMessage() {
+        PdfPreview preview;
+        QVERIFY(!preview.load(QStringLiteral("/нет/такого/файла.pdf")));
+        QCOMPARE(preview.pageCount(), 0);
     }
 };
 
