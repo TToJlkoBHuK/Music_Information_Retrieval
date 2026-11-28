@@ -184,18 +184,43 @@ class FusionConfig:
     max_offset_drift: float = 0.25
     min_channel_trust: float = 0.5
     audio_confidence_quantile: float = 0.1
+    split_gap: float = 0.35
+    split_piece_share: float = 0.25
+    video_short_quantile: float = 0.05
+    same_attack: float = 0.03
+    ring_time: float = 1.0
+    resonance_min_trust: float = 0.8
 
 
 @dataclass(frozen=True)
 class NotationConfig:
-    """Параметры построения нотного текста."""
+    """Параметры построения нотного текста (этап 5).
+
+    Обоснование каждого числа — в `config/README.md`, теория —
+    в разделе «Теория → Нотный текст» документации.
+    """
 
     quantize_strength: float = 0.7
     max_subdivision: int = 16
     allow_triplets: bool = True
     min_duration_beats: float = 0.0625
+    grid_tolerance_beats: float = 0.1
+    triplet_switch_cost: float = 3.0
+    min_beat_seconds: float = 0.2
+    max_beat_seconds: float = 2.0
+    max_bar_seconds: float = 8.0
+    compound_max_binary_share: float = 0.05
     hand_split_pitch: int = 60
+    hand_span: int = 14
+    hand_max_notes: int = 5
+    hand_move_cost: float = 0.05
+    chord_end_tolerance_beats: float = 0.25
+    close_gaps_beats: float = 0.5
+    legato_overlap_beats: float = 0.34
+    melody_velocity_margin: float = 8.0
+    melody_window_beats: float = 2.0
     dynamics_window_beats: float = 4.0
+    dynamics_levels: tuple[int, ...] = (40, 55, 70, 85, 100)
 
 
 @dataclass(frozen=True)
@@ -393,6 +418,57 @@ def _validate_fusion(fusion: FusionConfig) -> list[str]:
     for name in ("min_channel_trust", "audio_confidence_quantile"):
         if not 0.0 <= getattr(fusion, name) <= 1.0:
             problems.append(f"fusion.{name} должен лежать в диапазоне 0..1")
+    if fusion.split_gap < fusion.onset_tolerance:
+        problems.append(
+            "fusion.split_gap должен быть не меньше onset_tolerance: разрыв блока "
+            "шире допуска сопоставления, иначе правило ничего не добавляет"
+        )
+    for name in ("same_attack", "ring_time"):
+        if getattr(fusion, name) < 0:
+            problems.append(f"fusion.{name} не может быть отрицательным")
+    for name in ("split_piece_share", "video_short_quantile", "resonance_min_trust"):
+        if not 0.0 <= getattr(fusion, name) <= 1.0:
+            problems.append(f"fusion.{name} должен лежать в диапазоне 0..1")
+    if fusion.same_attack > fusion.onset_tolerance:
+        problems.append(
+            "fusion.same_attack должен быть не больше onset_tolerance: это допуск "
+            "для одной и той же атаки, он строже сопоставления каналов"
+        )
+    return problems
+
+
+def _validate_notation(notation: NotationConfig) -> list[str]:
+    problems: list[str] = []
+    if not 0.0 <= notation.quantize_strength <= 1.0:
+        problems.append("notation.quantize_strength должен лежать в диапазоне 0..1")
+    if notation.max_subdivision not in (8, 16, 32):
+        problems.append("notation.max_subdivision: допустимы 8, 16, 32")
+    if not 21 <= notation.hand_split_pitch <= 108:
+        problems.append("notation.hand_split_pitch вне диапазона фортепиано 21..108")
+    if not 0.0 < notation.grid_tolerance_beats < 0.5:
+        problems.append("notation.grid_tolerance_beats должен лежать в диапазоне 0..0.5")
+    if not 0.0 < notation.min_beat_seconds < notation.max_beat_seconds < notation.max_bar_seconds:
+        problems.append("notation: нужно 0 < min_beat_seconds < max_beat_seconds < max_bar_seconds")
+    if not 0.0 <= notation.compound_max_binary_share <= 1.0:
+        problems.append("notation.compound_max_binary_share должен лежать в диапазоне 0..1")
+    if not 5 <= notation.hand_span <= 24:
+        problems.append("notation.hand_span: разумный охват руки — от 5 до 24 полутонов")
+    if notation.chord_end_tolerance_beats < 0 or notation.close_gaps_beats < 0:
+        problems.append(
+            "notation: chord_end_tolerance_beats и close_gaps_beats не могут быть отрицательными"
+        )
+    if notation.hand_max_notes < 1:
+        problems.append("notation.hand_max_notes должен быть не меньше 1")
+    if not 0 < notation.melody_velocity_margin < 64:
+        problems.append("notation.melody_velocity_margin: от 0 до 64 единиц громкости MIDI")
+    if notation.melody_window_beats <= 0:
+        problems.append("notation.melody_window_beats должен быть положительным")
+    levels = notation.dynamics_levels
+    if len(levels) != 5 or list(levels) != sorted(levels) or not 0 < levels[0] <= levels[-1] < 128:
+        problems.append(
+            "notation.dynamics_levels: пять возрастающих границ громкости между pp, p, mp, "
+            "mf, f и ff в шкале MIDI 1..127"
+        )
     return problems
 
 
@@ -412,10 +488,7 @@ def validate(config: MirConfig) -> list[str]:
     problems.extend(_validate_sensor(config.vision.sensor))
     problems.extend(_validate_audio(config.audio))
     problems.extend(_validate_fusion(config.fusion))
-    if not 0.0 <= config.notation.quantize_strength <= 1.0:
-        problems.append("notation.quantize_strength должен лежать в диапазоне 0..1")
-    if not 21 <= config.notation.hand_split_pitch <= 108:
-        problems.append("notation.hand_split_pitch вне диапазона фортепиано 21..108")
+    problems.extend(_validate_notation(config.notation))
     if config.ingest.max_height < 240:
         problems.append("ingest.max_height ниже 240 — распознавание невозможно")
     if config.ingest.audio_sample_rate not in (16000, 22050, 44100, 48000):

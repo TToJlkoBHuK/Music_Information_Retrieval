@@ -344,3 +344,122 @@ def test_result_is_sorted_and_valid(config: FusionConfig):
     onsets = [n.onset for n in result.notes]
     assert onsets == sorted(onsets)
     assert all(n.offset > n.onset for n in result.notes)
+
+
+def test_tail_after_a_long_note_is_joined(config: FusionConfig):
+    """Светлый хвост после отпускания: зазор шире допуска, но обрывок короткий (В-18)."""
+    truth = base()
+    video = [*as_video(truth), video_note(40, 5.0, 3.0), video_note(40, 8.09, 0.25)]
+    long_note = replace(audio_note(40, 5.0, 0.9), offset=9.0)
+
+    result = fuse(video, [*as_audio(truth), long_note], config)
+
+    low = [n for n in result.notes if n.pitch == 40]
+    assert len(low) == 1
+    assert low[0].offset == pytest.approx(8.34, abs=0.02)
+    assert Reason.SPLIT in reasons(result, 40)
+
+
+def test_long_note_after_a_gap_is_a_repeat(config: FusionConfig):
+    """Длинная нота после зазора — повтор, которого звук не расслышал: не обрывок."""
+    truth = base()
+    video = [*as_video(truth), video_note(40, 5.0, 1.0), video_note(40, 6.2, 1.0)]
+    long_note = replace(audio_note(40, 5.0, 0.9), offset=8.0)
+
+    result = fuse(video, [*as_audio(truth), long_note], config)
+
+    assert len([n for n in result.notes if n.pitch == 40]) == 2
+
+
+def test_edge_of_a_neighbour_block_is_dropped(config: FusionConfig):
+    """Соседняя клавиша светится вместе с долгой нотой, а звук её не слышит (В-18)."""
+    truth = base()
+    video = [*as_video(truth), video_note(40, 5.0, 2.0), video_note(41, 5.5, 1.0)]
+    audio = [*as_audio(truth), replace(audio_note(40, 5.0, 0.9), offset=7.5)]
+
+    result = fuse(video, audio, config)
+
+    assert [n.pitch for n in result.notes if n.pitch in (40, 41)] == [40]
+    assert reasons(result, 41) == [Reason.NEIGHBOUR]
+
+
+def test_octave_doubling_survives_without_audio(config: FusionConfig):
+    """Звук потерял верхнюю ноту басовой октавы — видео её свидетель, она остаётся."""
+    truth = base()
+    video = [*as_video(truth), video_note(40, 5.0, 2.0), video_note(52, 5.01, 2.0)]
+    audio = [*as_audio(truth), replace(audio_note(40, 5.0, 0.9), offset=7.5)]
+
+    result = fuse(video, audio, config)
+
+    assert reasons(result, 52) == [Reason.VIDEO_ONLY]
+
+
+def test_short_block_without_sound_is_dropped(config: FusionConfig):
+    """Блок короче почти всех подтверждённых нот ролика, а звук молчит, — блик."""
+    truth = base()
+    video = [*as_video(truth), video_note(48, 9.0, 0.08)]
+
+    result = fuse(video, as_audio(truth), config)
+
+    assert reasons(result, 48) == [Reason.SHORT]
+    assert not any(n.pitch == 48 for n in result.notes)
+
+
+def resonance_scene(restrike_velocity: int) -> tuple[list[NoteEvent], list[NoteEvent]]:
+    """Ля большой октавы держится, ля малой ударяет; звук уверенно слышит «повтор» ля большой."""
+    truth = base()
+    video = [*as_video(truth), video_note(45, 5.0, 3.0), video_note(57, 6.5, 0.5)]
+    audio = [
+        *as_audio(truth),
+        replace(audio_note(45, 5.0, 0.9, velocity=45), offset=8.5),
+        audio_note(57, 6.5, 0.9, velocity=40),
+        audio_note(45, 6.501, 0.88, velocity=restrike_velocity),
+    ]
+    return video, audio
+
+
+def test_sympathetic_string_is_not_a_restrike(config: FusionConfig):
+    """Удар октавой выше возбуждает звучащую струну: уверенность не спасает (В-19)."""
+    video, audio = resonance_scene(restrike_velocity=30)
+
+    result = fuse(video, audio, config)
+
+    low = [n for n in result.notes if n.pitch == 45]
+    assert len(low) == 1
+    assert low[0].offset == pytest.approx(8.0, abs=0.02)  # не обрезана ложным повтором
+    assert Reason.SYMPATHETIC in reasons(result, 45)
+
+
+def test_loud_restrike_with_an_octave_is_kept(config: FusionConfig):
+    """Повтор заметно громче удара октавой выше — это своя атака, а не отзвук."""
+    video, audio = resonance_scene(restrike_velocity=60)
+
+    result = fuse(video, audio, config)
+
+    assert Reason.RESTRIKE in reasons(result, 45)
+
+
+def test_overtone_of_a_struck_note_is_rejected_even_if_confident(config: FusionConfig):
+    """Нейросеть уверенно слышит вторую гармонику удара как ноту октавой выше."""
+    truth = base()
+    video = [*as_video(truth), video_note(46, 6.0, 0.5)]
+    audio = [
+        *as_audio(truth),
+        audio_note(46, 6.0, 0.9, velocity=40),
+        audio_note(58, 6.002, 0.88, velocity=42),
+    ]
+
+    result = fuse(video, audio, config)
+
+    assert reasons(result, 58) == [Reason.HARMONIC]
+    assert not any(n.pitch == 58 for n in result.notes)
+
+
+def test_resonance_rule_needs_a_trusted_video(config: FusionConfig):
+    """Видео пропускает много нот звука — отсутствие блока ничего не доказывает (Interstellar)."""
+    video, audio = resonance_scene(restrike_velocity=30)
+    strict = replace(config, resonance_min_trust=1.0)
+
+    result = fuse(video, audio, strict)
+
+    assert Reason.RESTRIKE in reasons(result, 45)

@@ -98,6 +98,51 @@ def test_unsure_note_without_any_trace_is_weak():
     assert resolve(heard(60, 5.0, 0.5), video=[seen(60, 1.0, 0.1)]) is Reason.WEAK
 
 
+def struck(pitch: int, onset: float, velocity: int = 50) -> NoteEvent:
+    """Подтверждённый удар: нота звука, у которой есть пара в видео."""
+    return NoteEvent(pitch, onset, onset + 0.5, velocity, source=Source.AUDIO, confidence=0.9)
+
+
+def resolve_with_attacks(
+    note: NoteEvent, video: list[NoteEvent], attacks: list[NoteEvent]
+) -> Reason:
+    return resolve_audio_only(
+        note,
+        VideoIndex(video),
+        CandidatePool([]),
+        THRESHOLD,
+        TOLERANCE,
+        True,
+        attacks=VideoIndex(attacks),
+    )[0]
+
+
+def test_confident_overtone_of_a_struck_note_is_rejected():
+    """Вторая гармоника удара слышна как уверенная нота октавой выше (В-19)."""
+    note = heard(72, 1.001, 0.9)
+    assert resolve_with_attacks(note, [seen(60, 1.0)], [struck(60, 1.0)]) is Reason.HARMONIC
+
+
+def test_ringing_string_under_an_octave_strike_is_sympathetic():
+    """Струна держится в видео, удар двумя октавами выше её возбуждает."""
+    holder = seen(42, 0.0, 3.0)
+    note = heard(42, 1.0, 0.9)
+    reason = resolve_with_attacks(note, [holder, seen(66, 1.0)], [struck(66, 1.0)])
+    assert reason is Reason.SYMPATHETIC
+
+
+def test_resonance_needs_the_same_moment():
+    """Независимая нота так точно с ударом не совпадает: через 50 мс — уже своя."""
+    note = heard(72, 1.05, 0.9)
+    assert resolve_with_attacks(note, [seen(60, 1.0)], [struck(60, 1.0)]) is Reason.CONFIDENT
+
+
+def test_much_louder_note_is_not_a_resonance():
+    """Мелодия громче аккомпанемента на октаву ниже — своя атака, хоть и в тот же миг."""
+    note = NoteEvent(72, 1.0, 1.5, 70, source=Source.AUDIO, confidence=0.9)
+    assert resolve_with_attacks(note, [seen(60, 1.0)], [struck(60, 1.0, 40)]) is Reason.CONFIDENT
+
+
 def test_reasons_know_whether_note_is_kept():
     kept = {r for r in Reason if r.accepted}
     assert Reason.CANDIDATE in kept and Reason.RESTRIKE in kept
