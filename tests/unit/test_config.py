@@ -123,6 +123,14 @@ class TestValidation:
         with pytest.raises(ConfigError, match="hand_split_pitch"):
             clean_load(overrides={"notation": {"hand_split_pitch": 200}})
 
+    def test_dynamics_levels_ordered(self, clean_load) -> None:
+        with pytest.raises(ConfigError, match="dynamics_levels"):
+            clean_load(overrides={"notation": {"dynamics_levels": [40, 30, 70, 85, 100]}})
+
+    def test_beat_limits_ordered(self, clean_load) -> None:
+        with pytest.raises(ConfigError, match="max_bar_seconds"):
+            clean_load(overrides={"notation": {"max_beat_seconds": 9.0}})
+
     def test_ppq_divisible_by_12(self, clean_load) -> None:
         """Иначе триоли не выражаются целым числом тиков."""
         with pytest.raises(ConfigError, match="ppq"):

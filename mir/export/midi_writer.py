@@ -1,10 +1,13 @@
 """Запись MIDI.
 
-Пока — только **исполнительский MIDI**: ноты в том времени, в каком они
-сыграны, без тактов и квантования. Его назначение — проверка на слух:
-открыть результат слияния каналов в любом плеере и сравнить с роликом.
-Нотный MIDI с темпом, размером и тональностью (F-22) появится на этапе 6,
-когда будет готова нотная запись.
+Два вида файлов:
+
+* **исполнительский MIDI** — ноты в том времени, в каком они сыграны, без
+  тактов и квантования. Его назначение — проверка на слух: открыть
+  результат слияния каналов в любом плеере и сравнить с роликом;
+* **нотный MIDI** (F-22) — ноты из нотного текста: длительности ровно по
+  сетке, темп, размер и ключевые знаки в мета-событиях. Нотный редактор
+  открывает его уже с правильным размером и тональностью.
 
 Файл пишется без сторонних библиотек: формат прост, а лишняя зависимость
 в дистрибутиве ни к чему (NF-14).
@@ -14,13 +17,15 @@ from __future__ import annotations
 
 import struct
 from collections.abc import Sequence
+from fractions import Fraction
 from pathlib import Path
 
 from mir.common.enums import Hand
 from mir.common.timeutil import DEFAULT_PPQ
 from mir.common.types import NoteEvent, PedalEvent
+from mir.notation.model import LOWER, UPPER, Score
 
-__all__ = ["write_performance_midi"]
+__all__ = ["write_performance_midi", "write_score_midi"]
 
 _TEMPO_BPM = 120
 """Темп в заголовке файла. На звучание не влияет: время нот задано в секундах
@@ -77,6 +82,58 @@ def write_performance_midi(
             for pedal in pedals:
                 events.append((tick(pedal.onset), bytes([0xB0, _SUSTAIN_CONTROLLER, 127])))
                 events.append((tick(pedal.offset), bytes([0xB0, _SUSTAIN_CONTROLLER, 0])))
+        tracks.append(_track(events))
+
+    header = b"MThd" + struct.pack(">IHHH", 6, 1, len(tracks), ppq)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(header + b"".join(tracks))
+    return path
+
+
+def write_score_midi(score: Score, path: Path, ppq: int = DEFAULT_PPQ) -> Path:
+    """Записать нотный текст как MIDI с темпом, размером и тональностью.
+
+    Тип 1: дорожка с мета-событиями и по дорожке на стан. Нота — одно
+    событие, как бы её ни делили тактовые черты и лиги. Темп постоянный —
+    средний; затакт сдвигает начало на недостающую часть такта.
+
+    Args:
+        score: Результат `mir.notation.build_score`.
+        path: Куда писать.
+        ppq: Тиков на четверть; при 480 триоли и шестнадцатые целые.
+
+    Returns:
+        Путь к записанному файлу.
+    """
+    meter = score.meter
+    lead = 0
+    if score.measures and score.measures[0].pickup:
+        lead = round((meter.bar_ql - score.measures[0].length) * ppq)
+
+    def tick(quarters: Fraction) -> int:
+        return lead + round(quarters * ppq)
+
+    tempo = round(60_000_000 / score.quarter_bpm)
+    denominator_power = {2: 1, 4: 2, 8: 3}[meter.denominator]
+    clocks = 36 if meter.compound else 24  # MIDI-тактов метронома на долю
+    minor = 1 if score.key.mode == "minor" else 0
+    conductor = [
+        (0, _meta(0x03, b"Score")),
+        (0, _meta(0x51, struct.pack(">I", tempo)[1:])),
+        (0, _meta(0x58, bytes([meter.numerator, denominator_power, clocks, 8]))),
+        (0, _meta(0x59, struct.pack(">bB", score.key.fifths, minor))),
+    ]
+    tracks = [_track(conductor)]
+    for channel, staff in enumerate((UPPER, LOWER)):
+        name = "Right hand" if staff == UPPER else "Left hand"
+        events: list[tuple[int, bytes]] = [(0, _meta(0x03, name.encode("ascii")))]
+        for note in score.notes:
+            if note.staff != staff:
+                continue
+            start, end = tick(note.start), tick(note.end)
+            velocity = min(max(note.velocity, 1), 127)
+            events.append((start, bytes([0x90 | channel, note.pitch, velocity])))
+            events.append((max(end, start + 1), bytes([0x80 | channel, note.pitch, 0])))
         tracks.append(_track(events))
 
     header = b"MThd" + struct.pack(">IHHH", 6, 1, len(tracks), ppq)

@@ -35,9 +35,12 @@ class Reason(StrEnum):
     OUTSIDE = "outside"
     KEY_HELD = "key_held"
     HARMONIC = "harmonic"
+    SYMPATHETIC = "sympathetic"
     ECHO = "echo"
     WEAK = "weak"
     SPLIT = "split"
+    NEIGHBOUR = "neighbour"
+    SHORT = "short"
     UNTRUSTED = "untrusted"
 
     @property
@@ -80,9 +83,12 @@ _TITLES: dict[Reason, str] = {
     Reason.OUTSIDE: "звук за пределами видеоряда (заставка, титры)",
     Reason.KEY_HELD: "звук: повторная атака на удерживаемой клавише",
     Reason.HARMONIC: "звук: на октаву или дуодециму от ноты видео",
+    Reason.SYMPATHETIC: "звук: отзвук струны на удар октавой выше",
     Reason.ECHO: "звук: повтор сразу после ноты видео",
     Reason.WEAK: "звук: неуверенная нота без блока в видео",
     Reason.SPLIT: "видео: разрыв длинного блока, слит с предыдущей нотой",
+    Reason.NEIGHBOUR: "только видео: край блока соседней клавиши",
+    Reason.SHORT: "только видео: короткий блок, звук его не слышит",
     Reason.UNTRUSTED: "только видео: видеоканал ненадёжен",
 }
 

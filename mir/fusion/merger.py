@@ -11,7 +11,9 @@
    тональности);
 4. **сопоставление** — пары одной высоты с близким началом; второй проход с
    допуском шире подбирает пары, где начало в видео съехало;
-5. **одиночки** — правила из `resolver`;
+5. **одиночки** — правила из `resolver` для нот звука и три проверки нот
+   видео (В-18): обрывок долгого блока присоединяется к нему, край блока
+   соседней клавиши и короткий блок без звука отбрасываются;
 6. **сборка** — у пары каждое свойство берётся из того канала, который
    знает его лучше.
 
@@ -54,6 +56,8 @@ from mir.fusion.aligner import (
 from mir.fusion.decisions import Decision, FusionResult, Reason
 from mir.fusion.matcher import match_notes
 from mir.fusion.resolver import CandidatePool, VideoIndex, resolve_audio_only
+
+_OCTAVE = 12
 
 __all__ = ["fuse"]
 
@@ -219,19 +223,74 @@ def _resolve_video_lead(
     """Разобрать одиночные ноты, когда ведущий канал — видео."""
     tolerance = config.onset_tolerance
     index = VideoIndex(builder.seen)
+    # Отзвук отличим от пропущенной видео ноты, только если видео видит почти
+    # всё, что слышит звук (В-19): на Interstellar блоки долгих нот тусклые,
+    # и настоящие октавы, которых видео не увидело, иначе были бы отброшены.
+    resonance = builder.audio_trust >= config.resonance_min_trust
+    attacks = VideoIndex(builder.confirmed_attacks()) if resonance else None
     for note in audio_only:
         in_view = layout is None or layout.covers(note.pitch - shift)
         reason, related = resolve_audio_only(
-            note, index, pool, builder.threshold, tolerance, in_view
+            note,
+            index,
+            pool,
+            builder.threshold,
+            tolerance,
+            in_view,
+            attacks=attacks,
+            same_attack=config.same_attack,
+            ring_time=config.ring_time,
         )
         builder.add_audio(note, reason, related)
 
+    paired = builder.paired_ids()
+    shortest = builder.short_duration(config.video_short_quantile)
     for note in video_only:
-        previous = builder.split_source(note, tolerance)
+        previous = builder.split_source(note, config, tolerance)
         if previous is not None:
             builder.merge_split(previous, note)
-        else:
+            continue
+        artifact = _video_artifact(note, index, paired, shortest, tolerance)
+        if artifact is None:
             builder.add_video(note)
+        else:
+            builder.reject_video_note(note, artifact)
+
+
+def _video_artifact(
+    note: NoteEvent, index: VideoIndex, paired: set[int], shortest: float, tolerance: float
+) -> Reason | None:
+    """Похожа ли нота только из видео на помеху, а не на сыгранную ноту (В-18).
+
+    Звук не слышит такую ноту, а видео ведёт — значит, решает картинка. Два
+    вида помех видны по кадрам «Лунной сонаты» и по нотам вокруг:
+
+    * **край соседнего блока** — у звучащей рядом клавиши (полутон вверх
+      или вниз) светлый участок расползается на соседку: нота соседки
+      начинается вместе с настоящей или почти целиком лежит внутри неё;
+    * **короткий блок** — блик, искра, край отпускаемого блока, прошедший
+      обе полосы: короче `shortest`, а звук ничего не слышит. Порог — из
+      самого ролика: у «Лунной» 5 % подтверждённых нот короче 0.24 с, у
+      Interstellar — 0.08 с, там короткие ноты — сама музыка.
+
+    Исключение — **октавное удвоение**: нота с парой ровно на октаву,
+    начатой вместе с ней. Звук теряет одну из двух нот октавы (нейросеть
+    принимает её за обертон соседки), и тогда видео — единственный
+    свидетель настоящей ноты. На «Лунной сонате» так держатся 11 нот баса.
+    """
+    for pitch in (note.pitch - _OCTAVE, note.pitch + _OCTAVE):
+        if index.started(pitch, note.onset - tolerance, note.onset + tolerance):
+            return None
+    for pitch in (note.pitch - 1, note.pitch + 1):
+        for other in index.overlapping(pitch, note.onset, note.offset):
+            if id(other) not in paired and other.duration <= note.duration:
+                continue  # соседка сама сомнительна и не длиннее: не она источник помехи
+            overlap = min(note.offset, other.offset) - max(note.onset, other.onset)
+            if overlap > 0.5 * note.duration or abs(note.onset - other.onset) <= tolerance:
+                return Reason.NEIGHBOUR
+    if note.duration < shortest:
+        return Reason.SHORT
+    return None
 
 
 class _Builder:
@@ -283,11 +342,37 @@ class _Builder:
         """Принять одиночную ноту видео."""
         self._video.append((note, Reason.VIDEO_ONLY))
 
+    def reject_video_note(self, note: NoteEvent, reason: Reason) -> None:
+        """Отбросить одиночную ноту видео как помеху."""
+        self._video.append((note, reason))
+
+    def confirmed_attacks(self) -> list[NoteEvent]:
+        """Ноты звука, подтверждённые видео: удары, в которых сомнений нет."""
+        return [audio for _, audio, _ in self._pairs]
+
+    def paired_ids(self) -> set[int]:
+        """Ноты видео, у которых есть пара в звуке."""
+        return set(self._partner)
+
+    @property
+    def audio_trust(self) -> float:
+        """Доля нот звука, подтверждённых видео."""
+        return self._audio_trust
+
+    def short_duration(self, quantile: float) -> float:
+        """Длительность, короче которой подтверждённых нот видео — доля `quantile`."""
+        durations = [video.duration for video, _, _ in self._pairs]
+        if not durations or quantile <= 0:
+            return 0.0
+        return float(np.quantile(durations, quantile))
+
     def reject_video(self, notes: list[NoteEvent]) -> None:
         """Отбросить одиночные ноты видео: ведущий канал — звук."""
         self._video += [(note, Reason.UNTRUSTED) for note in notes]
 
-    def split_source(self, note: NoteEvent, tolerance: float) -> NoteEvent | None:
+    def split_source(
+        self, note: NoteEvent, config: FusionConfig, tolerance: float
+    ) -> NoteEvent | None:
         """Нота видео, продолжением которой является `note`, — если это разрыв блока.
 
         Свечение долгой ноты иногда уводит светлый участок к соседней
@@ -295,17 +380,29 @@ class _Builder:
         начинается там же, где кончилась первая (обрывки могут и перекрыться
         на кадр), а звук в этот момент новой атаки не слышит — его нота,
         парная первой, продолжает звучать.
+
+        Зазор бывает и шире допуска: на «Лунной сонате» 87 мс у си
+        контроктавы в такте 2 и 0.3 с у соль-диеза в такте 8 — светлый хвост
+        после отпускания (В-18). Такой обрывок тоже присоединяется, но
+        только если он короткий против самой ноты (`split_piece_share`):
+        длинная нота после зазора — это повтор, которого звук не расслышал
+        (на Interstellar остинато повторяет клавишу каждые 0.27 с).
         """
         for previous in self._by_pitch[note.pitch]:
             end = self._ends.get(id(previous), previous.offset)
             partner = self._partner.get(id(previous))
             if (
-                previous is not note
-                and partner is not None
-                and note.onset > previous.onset
-                and abs(note.onset - end) <= tolerance
-                and partner.offset > note.onset + tolerance
+                previous is note
+                or partner is None
+                or note.onset <= previous.onset
+                or partner.offset <= note.onset + tolerance
             ):
+                continue
+            gap = note.onset - end
+            if abs(gap) <= tolerance:
+                return previous
+            short_piece = note.duration <= config.split_piece_share * (end - previous.onset)
+            if 0 < gap <= config.split_gap and short_piece:
                 return previous
         return None
 
