@@ -15,7 +15,8 @@ mir/
 ├── fusion/      два потока событий → один выверенный
 ├── notation/    события → музыкально осмысленная партитура
 ├── export/      партитура → MIDI / MusicXML / PDF
-├── pipeline.py  сборка всех этапов в один вызов
+├── pipeline.py  сборка всех этапов в один вызов: run и rebuild
+├── app_runtime.py  Python внутри окна приложения: журнал, процессы, самопроверка
 └── config.py    загрузка настроек и пресетов
 ```
 
@@ -24,57 +25,44 @@ mir/
 ## Точка входа
 
 ```python
-from mir.pipeline import Pipeline, PipelineConfig
+from pathlib import Path
+from mir.pipeline import Options, Pipeline
 
-pipeline = Pipeline(PipelineConfig())
+pipeline = Pipeline(Path("output"))
 result = pipeline.run(
-    source="https://www.youtube.com/watch?v=...",
-    output_dir="./output",
-    progress=lambda stage, pct: print(f"{stage}: {pct:.0%}"),
+    "https://www.youtube.com/watch?v=...",
+    Options(pdf=True),
+    progress=lambda stage, fraction: print(f"{stage.title_ru}: {fraction:.0%}"),
+    cancel=lambda: False,
 )
-# result.pdf_path, result.midi_path, result.musicxml_path
+result.files  # {"musicxml": Path, "midi": Path, "pdf": Path}
+result.summary()  # итог для окна: тональность, размер, темп, согласие каналов
+result = pipeline.rebuild(Options(key="C# minor", meter="4/4"))
 ```
 
 ### `pipeline.py`
 
-```python
-@dataclass
-class PipelineConfig:
-    proxy: str | None = None  # для yt-dlp, актуально из-за VPN
-    quantize_strength: float = 0.7  # 0 = не квантовать, 1 = жёстко в сетку
-    force_bpm: float | None = None  # ручное переопределение темпа
-    force_key: str | None = None  # например "D major"
-    force_time_signature: str | None = None
-    use_gpu: bool = True
-    keep_intermediate: bool = False  # оставлять video.mp4 / audio.wav
+| Что | Назначение |
+|---|---|
+| `Pipeline.run(source, options, progress, cancel)` | полный цикл: загрузка → видеоряд → звук → сверка каналов → нотный текст → файлы |
+| `Pipeline.rebuild(options, progress, cancel)` | нотный текст и файлы разобранного ролика с новыми настройками, без видео и звука |
+| `Options` | настройки окна: темп, тональность, размер, жёсткость квантизации, соединение, устройство, MuseScore; `Options.from_mapping` — из словаря приложения на C++ |
+| `PipelineResult` | нотный текст, файлы, предупреждения, время этапов; `summary()` — словарь из строк и чисел для окна |
+| `Analysis` | разобранный ролик: итог сверки каналов, сетки долей, отчёт о достоверности — из него пересобираются ноты |
+| `key_choices()`, `meter_choices()`, `tool_status()` | справочники и проверка внешних программ для окна настроек |
 
+Разделение `run` / `rebuild` — не мелочь, а требование интерфейса (F-32). Полный разбор ролика идёт минуты, а подбор параметров должен быть мгновенным (NF-03). Поэтому `Pipeline` держит разбор в памяти, и `rebuild` начинает с этапа `notation`; новый темп требует лишь новой сетки долей по атакам звука — без нейросети, секунды.
 
-@dataclass
-class PipelineResult:
-    transcription: Transcription
-    midi_path: Path
-    musicxml_path: Path
-    pdf_path: Path
-    report: QualityReport  # что определилось автоматически и с какой уверенностью
+Запасные пути, чтобы ноты получались и при неполной установке:
 
+* нет нейросети звука (PyTorch не поставлен, веса не скачались) — ноты по видео, сетка долей по атакам звука, предупреждение;
+* в кадре нет клавиатуры, а нейросеть есть — ноты по звуку, предупреждение;
+* звуковой файл вместо ролика — только звук; без нейросети это ошибка с объяснением;
+* нет MuseScore — MIDI и MusicXML без PDF, предупреждение.
 
-class Pipeline:
-    def __init__(self, config: PipelineConfig): ...
+Прогресс — колбэк «этап, доля»; отмена — функция опроса, проверяемая при каждом сообщении о прогрессе: обработка прерывается `CancelledError` на ближайшем шаге. Модель звука загружается один раз на объект `Pipeline`.
 
-    def run(
-        self, source: str | Path, output_dir: Path, progress: ProgressCallback | None = None
-    ) -> PipelineResult:
-        """Полный цикл. source — URL или путь к локальному файлу."""
-
-    def rebuild(
-        self, transcription: Transcription, config: PipelineConfig, output_dir: Path
-    ) -> PipelineResult:
-        """Пересборка нот из уже готовой транскрипции с новыми настройками.
-        Нужна для интерфейса: пользователь двигает ползунок квантизации
-        или правит тональность — видео заново не разбирается."""
-```
-
-Разделение `run` / `rebuild` — не мелочь, а требование интерфейса. Полный разбор ролика идёт минуты, а подбор параметров должен быть мгновенным. Поэтому результат `fusion` кэшируется, и `rebuild` начинает с этапа `notation`.
+`app_runtime.py` — то, что отличает работу внутри окна от консоли: журнал в файл и в окно, потоки вывода без консоли, дочерние процессы без мигающего окна, самопроверка установленной программы.
 
 ## Этапы и их контракты
 

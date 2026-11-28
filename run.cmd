@@ -23,6 +23,12 @@ rem   run notate video.mp4 ...     sheet music: bars in the console, MusicXML, M
 rem   run compare ref.musicxml out.musicxml   score against a published edition
 rem   run ablation                 fusion vs single channels on a known answer
 rem   run build                    build the native C++ core
+rem   run app-setup [6.8.3]        install Qt for the desktop app (aqtinstall)
+rem   run app-build                build the desktop app (Qt + embedded Python)
+rem   run app [link or file]       start the desktop app
+rem   run app-test                 run the desktop app tests
+rem   run app-dist [--no-installer]  Windows distribution: folder, installer
+rem   run transcribe "https://..." whole pipeline in the console, files into a folder
 rem   run test                     run the test suite
 rem   run which                    show the chosen interpreter
 
@@ -72,6 +78,12 @@ if /i "%CMD%"=="audio-setup" goto :audiosetup
 if /i "%CMD%"=="test"     ( %PY% -m pytest tests %1 %2 %3 %4 %5 %6 %7 %8 %9 & exit /b !errorlevel! )
 if /i "%CMD%"=="python"   ( %PY% %1 %2 %3 %4 %5 %6 %7 %8 %9 & exit /b !errorlevel! )
 if /i "%CMD%"=="build"    goto :build
+if /i "%CMD%"=="app"       goto :apprun
+if /i "%CMD%"=="app-setup" goto :appsetup
+if /i "%CMD%"=="app-build" goto :appbuild
+if /i "%CMD%"=="app-test"  goto :apptest
+if /i "%CMD%"=="app-dist"  goto :appdist
+if /i "%CMD%"=="transcribe" ( %PY% scripts\pipeline_cli.py %* & exit /b !errorlevel! )
 if /i "%CMD%"=="which"    ( echo %PY% & %PY% -c "import sys; print(sys.executable, sys.version)" & exit /b 0 )
 goto :usage
 
@@ -98,6 +110,91 @@ if exist core\build\CMakeCache.txt (
 echo.
 "!PYEXE!" -c "from mir.vision import accel; print('backend:', accel.backend_name())"
 exit /b 0
+
+:findqt
+rem Qt for the desktop app: MIR_QT_DIR, or the copy installed by app-setup.
+set "QTDIR="
+if defined MIR_QT_DIR set "QTDIR=%MIR_QT_DIR%"
+if not defined QTDIR (
+    for /d %%V in (".qt\6.*") do (
+        if exist "%%~fV\msvc2022_64\bin\Qt6Core.dll" set "QTDIR=%%~fV\msvc2022_64"
+    )
+)
+if not defined QTDIR (
+    echo Qt 6 was not found. Install it with:  run app-setup
+    echo or set MIR_QT_DIR to a Qt folder such as C:\Qt\6.8.3\msvc2022_64
+    exit /b 1
+)
+exit /b 0
+
+:appsetup
+rem Qt is installed next to the project with aqtinstall: no Qt account and
+rem no online installer. QtPdf is a separate module (score preview).
+rem Behind a slow or blocked mirror set MIR_QT_MIRROR, for example
+rem   set MIR_QT_MIRROR=https://mirrors.ocf.berkeley.edu/qt/
+for /f "delims=" %%i in ('%PY% -c "import sys; print(sys.executable)"') do set "PYEXE=%%i"
+set "QTVER=6.8.3"
+if not "%~1"=="" set "QTVER=%~1"
+set "QTBASE="
+if defined MIR_QT_MIRROR set "QTBASE=--base %MIR_QT_MIRROR%"
+"!PYEXE!" -m pip install --quiet aqtinstall || exit /b 1
+"!PYEXE!" -m aqt install-qt windows desktop !QTVER! win64_msvc2022_64 -m qtpdf --outputdir .qt !QTBASE! || exit /b 1
+echo.
+echo Qt !QTVER! is in .qt\!QTVER!\msvc2022_64. Next:  run app-build
+exit /b 0
+
+:appbuild
+rem Same rule as the native core: the app embeds the interpreter that holds
+rem the project dependencies, so CMake is told which one.
+for /f "delims=" %%i in ('%PY% -c "import sys; print(sys.executable)"') do set "PYEXE=%%i"
+call :findqt || exit /b 1
+echo Interpreter: !PYEXE!
+echo Qt: !QTDIR!
+"!PYEXE!" -m pip install --quiet pybind11 cmake || exit /b 1
+if exist app\build\CMakeCache.txt (
+    findstr /c:"%CD:\=/%" app\build\CMakeCache.txt >nul 2>&1 || (
+        echo Build cache belongs to another directory, recreating.
+        rmdir /s /q app\build
+    )
+)
+"!PYEXE!" -m cmake -B app\build -S app -DCMAKE_PREFIX_PATH="!QTDIR!" -DPython3_EXECUTABLE="!PYEXE!" || exit /b 1
+"!PYEXE!" -m cmake --build app\build --config Release || exit /b 1
+echo.
+echo Built: app\build\Release\MIR.exe. Start it with:  run app
+exit /b 0
+
+:apprun
+call :findqt || exit /b 1
+if not exist app\build\Release\MIR.exe (
+    echo The app is not built yet:  run app-build
+    exit /b 1
+)
+rem Qt libraries are taken from the Qt folder; a distribution carries its own.
+set "PATH=!QTDIR!\bin;%PATH%"
+start "" "app\build\Release\MIR.exe" %1 %2 %3
+exit /b 0
+
+:apptest
+call :findqt || exit /b 1
+set "PATH=!QTDIR!\bin;%PATH%"
+set "QT_QPA_PLATFORM=offscreen"
+set "FAILED=0"
+for %%T in (app\build\Release\test_*.exe) do (
+    echo === %%~nT
+    "%%~fT" || set "FAILED=1"
+)
+if "!FAILED!"=="1" (
+    echo Some app tests failed.
+    exit /b 1
+)
+echo All app tests passed.
+exit /b 0
+
+:appdist
+for /f "delims=" %%i in ('%PY% -c "import sys; print(sys.executable)"') do set "PYEXE=%%i"
+call :findqt || exit /b 1
+"!PYEXE!" app\installer\build_dist.py --build app\build --qt "!QTDIR!" %1 %2 %3 %4 %5 %6
+exit /b !errorlevel!
 
 :audiosetup
 rem PyTorch is not a regular dependency: pip cannot tell a CPU build from
@@ -136,6 +233,12 @@ echo   compare   score a MusicXML against a published edition
 echo   ablation  fusion against single channels on a known answer
 echo   bench     compare the C++ core against numpy
 echo   build     build the native C++ core
+echo   app-setup install Qt for the desktop app
+echo   app-build build the desktop app
+echo   app       start the desktop app
+echo   app-test  run the desktop app tests
+echo   app-dist  Windows distribution and installer
+echo   transcribe  whole pipeline in the console
 echo   test      run the test suite
 echo   which     show the chosen interpreter
 exit /b 1

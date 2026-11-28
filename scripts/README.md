@@ -13,11 +13,12 @@ scripts/
 ├── audio_cli.py     этап 4: ноты по звуку, атаки, темп, рассинхрон
 ├── fusion_cli.py    этап 5: слияние каналов, MIDI для проверки на слух
 ├── notation_cli.py  этап 5: нотный текст — такты в консоли, MusicXML, MIDI, PDF
+├── pipeline_cli.py  весь конвейер: ссылка или файл → ноты (как окно, без окна)
 ├── ablation.py      слияние против одиночных каналов на известном ответе (NF-10)
 └── bench_core.py    сравнение нативного ядра с numpy
 ```
 
-Через `run.cmd` всё это запускается одной командой с правильным интерпретатором: `run demo`, `run audio demo`, `run audio analyze video.mp4`, `run fuse …`, `run notate …`, `run compare …`, `run ablation`.
+Через `run.cmd` всё это запускается одной командой с правильным интерпретатором: `run demo`, `run audio demo`, `run audio analyze video.mp4`, `run fuse …`, `run notate …`, `run compare …`, `run transcribe …`, `run ablation`.
 
 ## `vision_cli.py`
 
@@ -247,6 +248,18 @@ run compare edition.musicxml notes.musicxml --bars 1-16
 
 Ноты — такт, позиция в такте и высота; длительности, голоса и станы — доли среди совпавших нот. Как считается каждая оценка — `mir/eval/README.md`. Эталон тактов 1–16 «Лунной» — `tests/fixtures/moonlight_1-16.musicxml`.
 
+## `pipeline_cli.py`
+
+Весь конвейер одной командой — то же, что делает окно программы (`mir.pipeline`), но без окна. Удобно для прогона многих роликов подряд (этап 8) и для проверки без сборки приложения.
+
+```
+run transcribe "https://youtu.be/..." --out output
+run transcribe video.mp4 --key "C# minor" --meter 4/4 --bpm 54
+run transcribe video.mp4 --json summary.json --no-pdf
+```
+
+Прогресс по этапам, затем сводка — тональность, размер, темп, такты, согласие каналов, предупреждения и время этапов — и пути к файлам в `--out`. С `--json` сводка сохраняется словарём, тем же, что получает окно (`PipelineResult.summary`): по таким файлам удобно собирать таблицы прогона.
+
 ## `ablation.py`
 
 ```
@@ -282,11 +295,10 @@ python scripts/ingest_cli.py doctor
 
 ## Запланированные
 
-Появятся по мере готовности соответствующих этапов:
+Появятся по мере готовности соответствующих этапов (основной CLI «ссылка → нотный лист», задуманный как `transcribe.py`, сделан как `pipeline_cli.py`):
 
 | скрипт | этап | назначение |
 |---|---|---|
-| `transcribe.py` | 7 | основной CLI: ссылка → нотный лист |
 | `evaluate.py` | 8 | метрики на всём тестовом наборе, CSV для диплома |
 | `make_dataset.py` | 8 | пакетная генерация синтетических роликов из MIDI |
 

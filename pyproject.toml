@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mir"
-version = "0.2.0"
+version = "0.7.0"
 description = "Преобразование piano-visualizer-видео в читаемый нотный лист"
 readme = "README.md"
 requires-python = ">=3.10"
