@@ -104,6 +104,107 @@ jobs:
       - name: Тесты с ядром
         run: pytest tests -q
 
+  app-linux:
+    name: Приложение на Qt (Linux, NF-15)
+    # Ubuntu 24.04 — Qt 6.4 из пакетов системы: так приложение собирается
+    # без установщика Qt, как у разработчика на Linux.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Установить Qt и FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt6-base-dev qt6-pdf-dev qt6-tools-dev qt6-tools-dev-tools \
+            qt6-l10n-tools qt6-translations-l10n libgl1-mesa-dev ffmpeg
+
+      - name: Установить зависимости
+        run: pip install -e ".[dev]"
+
+      - name: Собрать приложение
+        run: |
+          cmake -B app/build -S app -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(which python)"
+          cmake --build app/build -j 4
+
+      # Окно с поддельным конвейером, предпросмотр PDF, мост к настоящему
+      # Python и разбор собранного ролика через него.
+      - name: Тесты приложения
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir app/build --output-on-failure
+
+      - name: Самопроверка программы
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ./app/build/MIR --self-test -
+
+  app-windows:
+    name: Приложение и установщик (Windows, #45)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 3.11 — как у разработчика: встраиваемый Python дистрибутива
+      # берётся той же ветки, что и Python, с которым собрана программа.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # setup-python: false — иначе действие ставит себе свежий Python и
+      # подменяет им 3.11 для всех следующих шагов.
+      - name: Установить Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          arch: win64_msvc2022_64
+          modules: qtpdf
+          cache: true
+          setup-python: false
+
+      - name: Установить FFmpeg и Inno Setup
+        run: choco install ffmpeg innosetup -y --no-progress
+
+      - name: Установить зависимости
+        run: |
+          python --version
+          pip install -e ".[dev]"
+
+      - name: Собрать нативное ядро
+        run: |
+          cmake -B core/build -S core -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$((Get-Command python).Source)"
+          cmake --build core/build --config Release
+
+      - name: Собрать приложение
+        run: |
+          cmake -B app/build -S app -DPython3_EXECUTABLE="$((Get-Command python).Source)"
+          cmake --build app/build --config Release
+
+      - name: Тесты приложения
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir app/build -C Release --output-on-failure
+
+      # Дистрибутив проверяется самопроверкой в окружении без Python и
+      # FFmpeg системы — как на чистой машине (build_dist.py, check).
+      - name: Дистрибутив и установщик
+        env:
+          PYTHONUTF8: "1"
+        run: python app/installer/build_dist.py --build app/build --qt "$env:QT_ROOT_DIR"
+
+      - name: Выгрузить установщик
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIR-windows
+          path: |
+            dist/MIR-setup-*.exe
+            dist/self-test.json
+
   transcription:
     name: Нейросеть транскрипции (F-09)
     runs-on: ubuntu-latest

@@ -6,6 +6,7 @@
 
 # Бинарные файлы преобразованию не подлежат
 *.png binary
+*.ico binary
 *.jpg binary
 *.mp4 binary
 *.wav binary

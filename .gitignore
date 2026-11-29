@@ -39,6 +39,8 @@ htmlcov/
 
 # --- Qt ---
 *.qm
+# Qt, поставленный `run app-setup` (aqtinstall); дистрибутив — в dist/ выше
+.qt/
 moc_*.cpp
 ui_*.h
 qrc_*.cpp

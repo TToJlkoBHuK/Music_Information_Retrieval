@@ -44,13 +44,27 @@ def find_musescore() -> Path | None:
     return None
 
 
-def render_pdf(musicxml: Path, pdf: Path, timeout: float = 180.0) -> Path:
+def render_pdf(
+    musicxml: Path, pdf: Path, timeout: float = 180.0, engine: Path | None = None
+) -> Path:
     """Сверстать MusicXML в PDF.
+
+    Args:
+        musicxml: Исходный файл.
+        pdf: Куда сохранить.
+        timeout: Сколько ждать MuseScore, с.
+        engine: Путь к MuseScore из настроек приложения; без него программа
+            ищется сама (`find_musescore`).
 
     Raises:
         MirError: MuseScore не найден или завершился с ошибкой.
     """
-    engine = find_musescore()
+    if engine is not None and not engine.exists():
+        raise MirError(
+            f"MuseScore по пути {engine} не найден",
+            f"MuseScore не найден по пути из настроек: {engine}",
+        )
+    engine = engine or find_musescore()
     if engine is None:
         raise MirError(
             "MuseScore не найден",

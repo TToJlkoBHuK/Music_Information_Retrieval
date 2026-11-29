@@ -92,6 +92,7 @@ nav:
   - Проект:
       - Обзор: index.md
       - Архитектура: architecture.md
+      - Интерфейс приложения: ui.md
       - Требования: requirements.md
       - Запуск и проверка: quickstart.md
       - Как смотреть тесты: testing.md
