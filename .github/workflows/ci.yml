@@ -193,6 +193,8 @@ jobs:
       # Дистрибутив проверяется самопроверкой в окружении без Python и
       # FFmpeg системы — как на чистой машине (build_dist.py, check).
       - name: Дистрибутив и установщик
+        env:
+          PYTHONUTF8: "1"
         run: python app/installer/build_dist.py --build app/build --qt "$env:QT_ROOT_DIR"
 
       - name: Выгрузить установщик

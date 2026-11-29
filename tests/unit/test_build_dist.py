@@ -62,6 +62,24 @@ def test_chocolatey_shim_is_not_copied(
     assert dist.real_ffmpeg_dir() == real.parent
 
 
+def test_russian_output_on_a_latin_console() -> None:
+    # Консоль CI на Windows — cp1252: русский текст ронял сборку.
+    import subprocess
+    import sys
+
+    code = (
+        "import importlib.util as u; "
+        f"s = u.spec_from_file_location('b', r'{SCRIPT}'); m = u.module_from_spec(s); "
+        "s.loader.exec_module(m); m.utf8_console(); m.log('программа собрана')"
+    )
+    environment = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    completed = subprocess.run(
+        [sys.executable, "-c", code], env=environment, capture_output=True, check=False
+    )
+    assert completed.returncode == 0, completed.stderr.decode("utf-8", "replace")
+    assert "программа собрана" in completed.stdout.decode("utf-8")
+
+
 @pytest.mark.skipif(os.name == "nt", reason="на Windows сборка запустилась бы по-настоящему")
 def test_refuses_outside_windows(dist: ModuleType) -> None:
     assert dist.main(["--no-installer"]) == 1

@@ -231,7 +231,7 @@ git clone https://github.com/TToJlkoBHuK/Music_Information_Retrieval.git
 cd Music_Information_Retrieval
 
 docker compose build
-docker compose run --rm mir pytest tests             # 616 тестов, каждый видно отдельной строкой
+docker compose run --rm mir pytest tests             # 617 тестов, каждый видно отдельной строкой
 ```
 
 Разбор ссылки без обращения к сети:

@@ -122,6 +122,14 @@ int main(int argc, char* argv[]) {
     if (QFileInfo::exists(ffmpeg) && !qEnvironmentVariableIsSet("MIR_FFMPEG_DIR")) {
         qputenv("MIR_FFMPEG_DIR", QDir::toNativeSeparators(ffmpeg).toUtf8());
     }
+    // librosa компилирует функции через numba и кэширует их рядом с
+    // пакетом. При установке в Program Files туда писать нельзя, и импорт
+    // librosa падал бы с «cannot cache function … no locator available».
+    if (layout.bundled && !qEnvironmentVariableIsSet("NUMBA_CACHE_DIR")) {
+        const QString cache = QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
+                                  .filePath(QStringLiteral("numba"));
+        qputenv("NUMBA_CACHE_DIR", QDir::toNativeSeparators(cache).toUtf8());
+    }
     QString error;
     std::unique_ptr<mir::PythonRuntime> runtime = mir::PythonRuntime::start(layout, &error);
     if (!runtime) {

@@ -270,7 +270,7 @@ class Builder:
         log(f"библиотеки: {', '.join(packages)}")
         subprocess.run(
             [sys.executable, "-m", "pip", "install", "--target", str(target),
-             "--only-binary=:all:", "--no-warn-script-location", "--disable-pip-version-check",
+             "--prefer-binary", "--no-warn-script-location", "--disable-pip-version-check",
              *packages],
             check=True,
         )  # fmt: skip
@@ -362,8 +362,22 @@ class Builder:
         return result
 
 
+def utf8_console() -> None:
+    """Вывод в UTF-8 при любой кодировке консоли.
+
+    В CI и при перенаправлении вывода Python пишет в кодировке системы
+    (cp1252 на GitHub Actions, cp1251 на русской Windows), и первая же
+    русская строка роняла бы сборку с UnicodeEncodeError.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Разобрать аргументы и собрать."""
+    utf8_console()
     parser = argparse.ArgumentParser(description="Дистрибутив MIR под Windows")
     parser.add_argument("--build", default=str(APP / "build"), help="папка сборки app (CMake)")
     parser.add_argument("--qt", help="папка Qt: …\\6.8.3\\msvc2022_64")
