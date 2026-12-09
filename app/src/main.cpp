@@ -5,6 +5,7 @@
 // всё в обратном порядке: окно (с ним останавливается рабочий поток),
 // конвейер (его питоновские объекты удаляются под GIL), интерпретатор.
 
+#include "ActionLog.h"
 #include "AppSettings.h"
 #include "LogSink.h"
 #include "MainWindow.h"
@@ -114,6 +115,14 @@ int main(int argc, char* argv[]) {
     mir::AppSettings settings;
     installTranslators(app, settings.language());
 
+    // Журнал действий: что человек нажимал и как шла обработка — чтобы
+    // потом восстановить историю. Самопроверке он не нужен.
+    mir::ActionLog actions;
+    if (!parser.isSet(selfTest) && settings.actionLog() && actions.open(mir::ActionLog::folder())) {
+        actions.setSettingsSource([&settings]() { return settings.snapshot(); });
+        actions.install();
+    }
+
     const QString appDir = QCoreApplication::applicationDirPath();
     const mir::RuntimeLayout layout = mir::RuntimeLayout::detect(appDir);
     // FFmpeg дистрибутива лежит рядом с программой; установленный в систему
@@ -141,9 +150,8 @@ int main(int argc, char* argv[]) {
     }
 
     mir::LogSink sink;
-    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     QString prepareError;
-    runtime->prepare(QDir(dataDir).filePath(QStringLiteral("logs")),
+    runtime->prepare(mir::ActionLog::folder(),
                      [&sink](const QString& line) { sink.post(line); }, &prepareError);
 
     if (parser.isSet(selfTest)) {
@@ -186,5 +194,6 @@ int main(int argc, char* argv[]) {
     }
     QDir(session).removeRecursively();
     runtime.reset();
+    mir::ActionLog::note(QStringLiteral("app"), QStringLiteral("exit code %1").arg(code));
     return code;
 }

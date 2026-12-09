@@ -18,6 +18,7 @@ from mir.common.enums import Source, Stage
 from mir.common.errors import (
     CancelledError,
     ConfigError,
+    DownloadError,
     KeyboardNotFoundError,
     MirError,
     TranscriptionError,
@@ -162,6 +163,32 @@ class TestRun:
             )
         assert runner.analysis is None
         assert not any(call.startswith("audio") for call in fake.calls)
+
+    def test_download_error_after_cancel_reads_as_cancel(
+        self, tmp_path: Path, fake: FakeStages, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Отмена во время загрузки, а потом сбой сети — это отмена, не ошибка."""
+        pressed: list[bool] = []
+
+        def ingest(source: str, config: Any, work_dir: Path, progress: Any) -> MediaBundle:
+            pressed.append(True)  # человек нажал «Отменить», yt-dlp ещё повторяет
+            raise DownloadError("скачивание не удалось: The page needs to be reloaded")
+
+        monkeypatch.setattr(fake, "ingest", ingest)
+        runner = pipeline(tmp_path, fake)
+        with pytest.raises(CancelledError):
+            runner.run("https://youtu.be/abc", NO_PDF, cancel=lambda: bool(pressed))
+
+    def test_download_error_without_cancel_stays_error(
+        self, tmp_path: Path, fake: FakeStages, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def ingest(source: str, config: Any, work_dir: Path, progress: Any) -> MediaBundle:
+            raise DownloadError("скачивание не удалось", "Не удалось загрузить видео")
+
+        monkeypatch.setattr(fake, "ingest", ingest)
+        runner = pipeline(tmp_path, fake)
+        with pytest.raises(DownloadError):
+            runner.run("https://youtu.be/abc", NO_PDF, cancel=lambda: False)
 
     def test_model_loaded_once_per_pipeline(self, tmp_path: Path, fake: FakeStages) -> None:
         runner = pipeline(tmp_path, fake)

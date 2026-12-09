@@ -23,6 +23,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -52,7 +53,11 @@ def _on_binary_grid(value: Fraction) -> bool:
 
 
 def decompose(
-    start: Fraction, end: Fraction, meter: Meter, shift: Fraction = Fraction(0)
+    start: Fraction,
+    end: Fraction,
+    meter: Meter,
+    shift: Fraction = Fraction(0),
+    unwritten: list[Fraction] | None = None,
 ) -> list[tuple[Fraction, Fraction]]:
     """Разложить отрезок такта на записываемые длительности.
 
@@ -62,6 +67,9 @@ def decompose(
         meter: Размер.
         shift: Метрическое положение начала такта — у затакта он
             начинается не с сильной доли.
+        unwritten: Куда сложить остатки, которые стандартными
+            длительностями не записать; без него — предупреждение в журнал
+            на каждый такой остаток.
 
     Returns:
         Пары (начало, длительность) подряд, без промежутков.
@@ -73,8 +81,11 @@ def decompose(
     while position < end:
         value = _largest(position + shift, end + shift, meter, beat, bar)
         if value is None:
-            _log.warning("длительность %s не раскладывается — записана как есть", end - position)
             value = end - position
+            if unwritten is None:
+                _log.warning("длительность %s не раскладывается — записана как есть", value)
+            else:
+                unwritten.append(value)
         pieces.append((position, value))
         position += value
     return pieces
@@ -180,6 +191,10 @@ def layout_measures(
         measures.append(Measure(number, start, end - start, seconds, pickup=pickup and index == 0))
 
     pieces = _split_at_barlines(chords, bar_starts, to_ql)
+    # Нестандартные остатки — одной строкой на всю пьесу, с номерами
+    # тактов: по строке на каждый журнал превращался в простыню.
+    odd: Counter[Fraction] = Counter()
+    odd_bars: list[int] = []
     for measure_index, measure in enumerate(measures):
         shift = meter.bar_ql - measure.length if measure.pickup else Fraction(0)
         mine = [p for p in pieces if p.measure == measure_index]
@@ -191,13 +206,25 @@ def layout_measures(
                     (p for p in mine if p.chord.staff == staff and p.chord.voice == voice),
                     key=lambda p: p.start,
                 )
-                filled[voice] = _fill_voice(own, measure, meter, shift)
+                unwritten: list[Fraction] = []
+                filled[voice] = _fill_voice(own, measure, meter, shift, unwritten)
+                if unwritten:
+                    odd.update(unwritten)
+                    if measure.number not in odd_bars:
+                        odd_bars.append(measure.number)
             # Первый голос молчит весь такт, а второй играет — это один голос:
             # такт целой паузы над триолями читать незачем.
             if 2 in filled and all(e.is_rest for e in filled[1]):
                 filled = {1: filled[2]}
             for voice, elements in filled.items():
                 measure.voices[(staff, voice)] = elements
+    if odd:
+        _log.warning(
+            "%d длительностей не записать стандартными знаками (%s) — записаны как есть; такты %s",
+            sum(odd.values()),
+            ", ".join(f"{value} ×{count}" for value, count in odd.most_common()),
+            ", ".join(str(number) for number in odd_bars),
+        )
     return measures
 
 
@@ -229,12 +256,16 @@ def _split_at_barlines(
 
 
 def _fill_voice(
-    pieces: list[_Piece], measure: Measure, meter: Meter, shift: Fraction
+    pieces: list[_Piece],
+    measure: Measure,
+    meter: Meter,
+    shift: Fraction,
+    unwritten: list[Fraction],
 ) -> list[Element]:
     """Знаки голоса в такте: ноты с лигами и паузы в промежутках."""
     if not pieces:
         if measure.pickup:
-            return _rests(Fraction(0), measure.length, meter, shift)
+            return _rests(Fraction(0), measure.length, meter, shift, unwritten)
         return [Element(Fraction(0), measure.length, full_measure=True)]
     elements: list[Element] = []
     cursor = Fraction(0)
@@ -243,8 +274,8 @@ def _fill_voice(
         if start >= piece.end:
             continue
         if start > cursor:
-            elements.extend(_rests(cursor, start, meter, shift))
-        parts = decompose(start, piece.end, meter, shift)
+            elements.extend(_rests(cursor, start, meter, shift, unwritten))
+        parts = decompose(start, piece.end, meter, shift, unwritten)
         for number, (offset, value) in enumerate(parts):
             elements.append(
                 Element(
@@ -258,9 +289,13 @@ def _fill_voice(
             )
         cursor = piece.end
     if cursor < measure.length:
-        elements.extend(_rests(cursor, measure.length, meter, shift))
+        elements.extend(_rests(cursor, measure.length, meter, shift, unwritten))
     return elements
 
 
-def _rests(start: Fraction, end: Fraction, meter: Meter, shift: Fraction) -> list[Element]:
-    return [Element(offset, value) for offset, value in decompose(start, end, meter, shift)]
+def _rests(
+    start: Fraction, end: Fraction, meter: Meter, shift: Fraction, unwritten: list[Fraction]
+) -> list[Element]:
+    return [
+        Element(offset, value) for offset, value in decompose(start, end, meter, shift, unwritten)
+    ]

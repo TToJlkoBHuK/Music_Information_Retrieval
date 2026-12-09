@@ -6,6 +6,7 @@
 #include "PdfPreview.h"
 #include "ResultPanel.h"
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -17,6 +18,7 @@
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QWheelEvent>
 #include <QtTest>
 
 using namespace mir;
@@ -115,6 +117,48 @@ private slots:
         QCOMPARE(options.meter, QStringLiteral("3/4"));
         QCOMPARE(options.bpm, 100.0);
         QCOMPARE(child<QLabel>(window, "keyValue")->text(), QStringLiteral("ми мажор"));
+    }
+
+    void wheelScrollsPanelInsteadOfChangingMeter() {
+        // Тестовый прогон: прокрутка правой панели прошла через «Размер»
+        // и перебрала все варианты. Без фокуса колесо значение не меняет.
+        FakeBackend backend;
+        auto store = settings();
+        MainWindow window(&backend, store.get());
+        window.show();
+        window.setSource(QStringLiteral("https://youtu.be/abc"));
+        QVERIFY(runOnce(window));
+        auto* meter = child<QComboBox>(window, "meterCombo");
+        meter->clearFocus();
+        const int before = meter->currentIndex();
+        const QPoint centre = meter->rect().center();
+        QWheelEvent wheel(QPointF(centre), QPointF(meter->mapToGlobal(centre)), QPoint(),
+                          QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase,
+                          false);
+        QApplication::sendEvent(meter, &wheel);
+        QCOMPARE(meter->currentIndex(), before);
+        QCOMPARE(meter->focusPolicy(), Qt::StrongFocus);
+    }
+
+    void outdatedYoutubeLoaderIsReported() {
+        FakeBackend backend;
+        auto store = settings();
+        store->setBuildPdf(false);  // MuseScore не нужен — баннер только про YouTube
+        MainWindow window(&backend, store.get());
+        window.show();
+        window.checkTools();
+        QCOMPARE(bannerKind(window), QString());
+
+        backend.tools[QStringLiteral("youtube")] =
+            QStringLiteral("Загрузчик роликов yt-dlp 2024.12.13 устарел");
+        window.checkTools();
+        QCOMPARE(bannerKind(window), QStringLiteral("warning"));
+        QVERIFY(child<QLabel>(window, "bannerText")->text().contains(QStringLiteral("2024.12.13")));
+
+        // Без FFmpeg не разобрать вообще ничего — об этом в первую очередь.
+        backend.tools[QStringLiteral("ffmpeg")] = QString();
+        window.checkTools();
+        QCOMPARE(bannerKind(window), QStringLiteral("error"));
     }
 
     void newVideoResetsCorrections() {

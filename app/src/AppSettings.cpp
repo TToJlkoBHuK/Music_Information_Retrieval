@@ -104,6 +104,22 @@ void AppSettings::setQuantizeStrength(double strength) {
     settings_.setValue(QStringLiteral("notation/quantize"), qBound(0.0, strength, 1.0));
 }
 
+bool AppSettings::actionLog() const {
+    return settings_.value(QStringLiteral("ui/action_log"), true).toBool();
+}
+
+void AppSettings::setActionLog(bool enabled) {
+    settings_.setValue(QStringLiteral("ui/action_log"), enabled);
+}
+
+QVariantMap AppSettings::snapshot() const {
+    QVariantMap values;
+    for (const QString& key : settings_.allKeys()) {
+        if (key != QStringLiteral("ui/geometry")) values.insert(key, settings_.value(key));
+    }
+    return values;
+}
+
 QByteArray AppSettings::windowGeometry() const {
     return settings_.value(QStringLiteral("ui/geometry")).toByteArray();
 }

@@ -542,7 +542,15 @@ class Pipeline:
                     title=None,
                 )
                 return bundle, True
-        bundle = self._stages.ingest(source, config, work_dir=work, progress=tracker)
+        try:
+            bundle = self._stages.ingest(source, config, work_dir=work, progress=tracker)
+        except MirError as exc:
+            # Отмену, нажатую во время загрузки, сеть может «перебить» своей
+            # ошибкой. Человек просил остановить — показывать ему сбой YouTube
+            # после этого незачем.
+            if not isinstance(exc, CancelledError) and tracker.is_cancelled():
+                raise CancelledError("обработка отменена пользователем") from exc
+            raise
         tracker(Stage.DEMUX, 1.0)
         return bundle, False
 
@@ -718,13 +726,16 @@ def tool_status(options: Options | None = None) -> dict[str, Any]:
     Returns:
         `ffmpeg` и `musescore` — найденный путь или пустая строка;
         `transcription` — пустая строка, если нейросеть готова, иначе
-        объяснение; `model` — скачаны ли веса.
+        объяснение; `model` — скачаны ли веса; `youtube` — пустая строка,
+        если загрузчик готов к YouTube, иначе что поставить; `yt_dlp` —
+        его версия; `js_runtime` — найденный движок JavaScript.
     """
     import importlib
 
     from mir.audio.models import ModelRegistry, backend_status
     from mir.export import find_musescore
     from mir.ingest.demuxer import find_ffmpeg
+    from mir.ingest.jsruntime import find_js_runtimes, youtube_problem, ytdlp_version
 
     # Библиотеки могли поставить только что, из окна программы (#45): без
     # сброса кэша путей импорта новые пакеты были бы не видны до перезапуска.
@@ -744,11 +755,15 @@ def tool_status(options: Options | None = None) -> dict[str, Any]:
         located = ModelRegistry(config.ingest.cache_path, config.audio.model_path).locate()
     except MirError:
         located = None
+    runtimes = find_js_runtimes()
     return {
         "ffmpeg": ffmpeg,
         "musescore": musescore,
         "transcription": backend_status() or "",
         "model": located is not None,
+        "youtube": youtube_problem(),
+        "yt_dlp": ytdlp_version(),
+        "js_runtime": next(iter(runtimes.values()))["path"] if runtimes else "",
     }
 
 

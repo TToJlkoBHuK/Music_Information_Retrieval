@@ -12,6 +12,7 @@
 #include <QByteArray>
 #include <QSettings>
 #include <QString>
+#include <QVariantMap>
 
 namespace mir {
 
@@ -51,6 +52,10 @@ public:
     double quantizeStrength() const;  // 0..1
     void setQuantizeStrength(double strength);
 
+    // Журнал действий (ActionLog): по умолчанию ведётся.
+    bool actionLog() const;
+    void setActionLog(bool enabled);
+
     QByteArray windowGeometry() const;
     void setWindowGeometry(const QByteArray& geometry);
 
@@ -58,6 +63,9 @@ public:
     PipelineOptions baseOptions() const;
 
     void sync() { settings_.sync(); }
+
+    // Все сохранённые значения, кроме положения окна, — для журнала действий.
+    QVariantMap snapshot() const;
 
 private:
     QString text(const char* key, const QString& fallback = QString()) const;

@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 
+#include "ActionLog.h"
 #include "PdfPreview.h"
 #include "ResultPanel.h"
 #include "SettingsDialog.h"
@@ -27,6 +28,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QShortcut>
+#include <QTextDocumentFragment>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QToolButton>
@@ -38,6 +40,36 @@ namespace mir {
 namespace {
 
 constexpr int kLogLines = 2000;
+
+// Имена этапов для журнала действий — те же, что в mir/pipeline.py.
+QString stageName(Stage stage) {
+    switch (stage) {
+        case Stage::Download: return QStringLiteral("download");
+        case Stage::Demux: return QStringLiteral("demux");
+        case Stage::Vision: return QStringLiteral("vision");
+        case Stage::Audio: return QStringLiteral("audio");
+        case Stage::Fusion: return QStringLiteral("fusion");
+        case Stage::Notation: return QStringLiteral("notation");
+        case Stage::Export: return QStringLiteral("export");
+        case Stage::Unknown: break;
+    }
+    return QStringLiteral("unknown");
+}
+
+// Итог обработки одной строкой: по ней в журнале видно, что получил человек.
+QString outcomeLine(const PipelineOutcome& outcome, const QString& elapsed) {
+    if (outcome.cancelled) return QStringLiteral("cancelled after ") + elapsed;
+    if (!outcome.ok) return QStringLiteral("error after ") + elapsed + QStringLiteral(": ") + outcome.message;
+    const QVariantMap& s = outcome.summary;
+    auto value = [&s](const char* key) { return s.value(QString::fromLatin1(key)).toString(); };
+    return QStringLiteral("ok in %1 · %2 notes, %3 bars · key %4 · meter %5 · %6 bpm (confidence %7) "
+                          "· agreement %8 · video %9")
+        .arg(elapsed, value("notes"), value("measures"), value("key"), value("meter"),
+             value("bpm"), value("tempo_confidence"), value("agreement"),
+             value("has_video") == QStringLiteral("true") ? QStringLiteral("yes")
+                                                          : QStringLiteral("no")) +
+           QStringLiteral(" · warnings %1").arg(outcome.warnings().size());
+}
 
 const char* kBannerStyles[] = {
     // error
@@ -271,6 +303,7 @@ void MainWindow::start() {
     progressBox_->show();
     setRunning(true);
     appendLog(tr("— start: %1").arg(source));
+    loggedStage_ = Stage::Unknown;
     thread_->run(source, currentOptions(false));
 }
 
@@ -281,7 +314,15 @@ void MainWindow::rebuild() {
     progressBox_->show();
     setRunning(true);
     appendLog(tr("— rebuild"));
-    thread_->rebuild(currentOptions(true));
+    const PipelineOptions options = currentOptions(true);
+    ActionLog::note(QStringLiteral("run"),
+                    QStringLiteral("rebuild: bpm %1 · key %2 · meter %3 · quantize %4")
+                        .arg(options.bpm > 0 ? QString::number(options.bpm) : QStringLiteral("auto"),
+                             options.key.isEmpty() ? QStringLiteral("auto") : options.key,
+                             options.meter.isEmpty() ? QStringLiteral("auto") : options.meter,
+                             QString::number(options.quantizeStrength, 'f', 2)));
+    loggedStage_ = Stage::Unknown;
+    thread_->rebuild(options);
 }
 
 void MainWindow::cancel() {
@@ -307,10 +348,18 @@ void MainWindow::onStarted(bool rebuild) {
     status_->setText(rebuild ? tr("Rebuilding the score…") : tr("Processing…"));
 }
 
-void MainWindow::onProgress(Stage stage, double fraction) { stages_->update(stage, fraction); }
+void MainWindow::onProgress(Stage stage, double fraction) {
+    if (stage != loggedStage_) {
+        loggedStage_ = stage;
+        ActionLog::note(QStringLiteral("stage"), stageName(stage));
+    }
+    stages_->update(stage, fraction);
+}
 
 void MainWindow::onFinished(const PipelineOutcome& outcome, bool rebuild) {
     stages_->finish(outcome.ok);
+    ActionLog::note(rebuild ? QStringLiteral("rebuilt") : QStringLiteral("result"),
+                    outcomeLine(outcome, stages_->elapsedText()));
     setRunning(false);
     if (outcome.ok) {
         last_ = outcome;
@@ -362,6 +411,9 @@ void MainWindow::showBanner(const QString& kind, const QString& message, const Q
     if (kind == QStringLiteral("warning")) style = 1;
     if (kind == QStringLiteral("info")) style = 2;
     banner_->setStyleSheet(QString::fromLatin1(kBannerStyles[style]));
+    ActionLog::note(QStringLiteral("banner"),
+                    kind + QStringLiteral(": ") +
+                        (rich ? QTextDocumentFragment::fromHtml(message).toPlainText() : message));
     banner_->setProperty("kind", kind);
     bannerText_->setText(rich ? message
                               : message.toHtmlEscaped().replace(QLatin1Char('\n'),
@@ -376,6 +428,7 @@ void MainWindow::hideBanner() { banner_->hide(); }
 
 void MainWindow::appendLog(const QString& line) {
     if (line.isEmpty()) return;
+    ActionLog::note(QStringLiteral("journal"), line);
     log_->appendPlainText(line);
 }
 
@@ -385,6 +438,8 @@ void MainWindow::browse() {
            "All files (*)");
     const QString file = QFileDialog::getOpenFileName(this, tr("Choose a video"),
                                                       settings_->saveDir(), filter);
+    ActionLog::note(QStringLiteral("file"), file.isEmpty() ? QStringLiteral("open: cancelled")
+                                                           : QStringLiteral("open: ") + file);
     if (!file.isEmpty()) source_->setText(QDir::toNativeSeparators(file));
 }
 
@@ -402,7 +457,10 @@ void MainWindow::save(const QString& kind) {
     }
     const QString target = QFileDialog::getSaveFileName(
         this, tr("Save the score"), QDir(settings_->saveDir()).filePath(info.fileName()), filter);
-    if (target.isEmpty()) return;
+    if (target.isEmpty()) {
+        ActionLog::note(QStringLiteral("save"), kind + QStringLiteral(": cancelled"));
+        return;
+    }
     if (QFileInfo(target).absoluteFilePath() == info.absoluteFilePath()) return;
     if (QFile::exists(target)) QFile::remove(target);
     if (!QFile::copy(from, target)) {
@@ -411,6 +469,7 @@ void MainWindow::save(const QString& kind) {
         return;
     }
     settings_->setSaveDir(QFileInfo(target).absolutePath());
+    ActionLog::note(QStringLiteral("save"), kind + QStringLiteral(": ") + target);
     status_->setText(tr("Saved: %1").arg(QDir::toNativeSeparators(target)));
 }
 
@@ -439,10 +498,24 @@ void MainWindow::openSettings() {
 
 void MainWindow::checkTools() {
     const QVariantMap status = backend_->toolStatus(settings_->baseOptions());
+    QStringList components;
+    for (auto it = status.cbegin(); it != status.cend(); ++it) {
+        const QString value = it.value().toString();
+        components << it.key() + QLatin1Char('=') + (value.isEmpty() ? QStringLiteral("(empty)") : value);
+    }
+    ActionLog::note(QStringLiteral("components"), components.join(QStringLiteral(" · ")));
     if (status.value(QStringLiteral("ffmpeg")).toString().isEmpty()) {
         showBanner(QStringLiteral("error"),
                    tr("FFmpeg was not found — videos cannot be processed without it. "
                       "Install it (Windows: winget install Gyan.FFmpeg) and restart the program."));
+    } else if (const QString youtube = status.value(QStringLiteral("youtube")).toString();
+               !youtube.isEmpty()) {
+        // Ролики с YouTube не скачаются, файлы с диска — разбираются как обычно.
+        showBanner(QStringLiteral("warning"),
+                   tr("Videos from YouTube will not download until this is fixed (video files "
+                      "from the computer work as usual). The quickest way: Settings (⚙) → "
+                      "Components → «Update the YouTube loader».") +
+                       QLatin1Char('\n') + youtube);
     } else if (settings_->buildPdf() && status.value(QStringLiteral("musescore")).toString().isEmpty()) {
         showBanner(QStringLiteral("warning"),
                    tr("MuseScore was not found: the notes will be saved as MIDI and MusicXML, "

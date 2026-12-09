@@ -15,12 +15,14 @@ namespace {
 const QString kCpuIndex = QStringLiteral("https://download.pytorch.org/whl/cpu");
 const QString kCudaIndex = QStringLiteral("https://download.pytorch.org/whl/cu126");
 
+const QStringList kPip = {QStringLiteral("-m"), QStringLiteral("pip"), QStringLiteral("install"),
+                          QStringLiteral("--no-warn-script-location"),
+                          QStringLiteral("--disable-pip-version-check")};
+
 }  // namespace
 
 QList<QStringList> InstallDialog::commands(bool cuda) {
-    const QStringList pip = {QStringLiteral("-m"), QStringLiteral("pip"), QStringLiteral("install"),
-                             QStringLiteral("--no-warn-script-location"),
-                             QStringLiteral("--disable-pip-version-check")};
+    const QStringList& pip = kPip;
     // Те же шаги, что у `run audio-setup`: PyTorch — со своего индекса
     // (pip сам не выберет CPU- или CUDA-сборку), затем библиотека модели.
     return {
@@ -31,17 +33,37 @@ QList<QStringList> InstallDialog::commands(bool cuda) {
     };
 }
 
+InstallDialog::Plan InstallDialog::soundPlan(bool cuda) {
+    return {tr("Install sound recognition"),
+            tr("The neural network that recognises notes by sound (PyTorch and the ByteDance "
+               "piano model) will be downloaded and installed: about %1 to download, about %2 on "
+               "the disk. The model weights (170 MB) are downloaded on the first analysis.")
+                .arg(cuda ? tr("2.5 GB") : tr("250 MB"), cuda ? tr("5 GB") : tr("1 GB")),
+            commands(cuda),
+            tr("Installed. Sound recognition will be used from the next analysis.")};
+}
+
+InstallDialog::Plan InstallDialog::loaderPlan() {
+    // yt-dlp[default] приносит скрипты yt-dlp-ejs, пакет deno — сам движок
+    // (в папку Scripts этого Python, где его найдёт mir.ingest.jsruntime).
+    return {tr("Update the YouTube loader"),
+            tr("YouTube changes the protection of its video links from time to time, and only a "
+               "fresh version of the loader (yt-dlp) gets past it. The loader and the JavaScript "
+               "engine Deno it needs will be downloaded: about 50 MB."),
+            {kPip + QStringList{QStringLiteral("-U"), QStringLiteral("yt-dlp[default]"),
+                                QStringLiteral("deno")}},
+            tr("Updated. Restart the program so that the new loader is used.")};
+}
+
 InstallDialog::InstallDialog(const QString& python, bool cuda, QWidget* parent)
-    : QDialog(parent), python_(python), steps_(commands(cuda)) {
-    setWindowTitle(tr("Install sound recognition"));
+    : InstallDialog(python, soundPlan(cuda), parent) {}
+
+InstallDialog::InstallDialog(const QString& python, const Plan& plan, QWidget* parent)
+    : QDialog(parent), python_(python), steps_(plan.steps), done_(plan.done) {
+    setWindowTitle(plan.title);
     setMinimumSize(640, 420);
     auto* layout = new QVBoxLayout(this);
-    auto* intro = new QLabel(
-        tr("The neural network that recognises notes by sound (PyTorch and the ByteDance "
-           "piano model) will be downloaded and installed: about %1 to download, about %2 on "
-           "the disk. The model weights (170 MB) are downloaded on the first analysis.")
-            .arg(cuda ? tr("2.5 GB") : tr("250 MB"), cuda ? tr("5 GB") : tr("1 GB")),
-        this);
+    auto* intro = new QLabel(plan.intro, this);
     intro->setWordWrap(true);
     status_ = new QLabel(this);
     progress_ = new QProgressBar(this);
@@ -87,7 +109,7 @@ void InstallDialog::runStep() {
     ++step_;
     progress_->setValue(step_);
     if (step_ >= steps_.size()) {
-        finish(true, tr("Installed. Sound recognition will be used from the next analysis."));
+        finish(true, done_);
         return;
     }
     status_->setText(tr("Step %1 of %2: installing…").arg(step_ + 1).arg(steps_.size()));

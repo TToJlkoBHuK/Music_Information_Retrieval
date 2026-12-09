@@ -12,9 +12,11 @@ Example:
 
 from __future__ import annotations
 
+import re
 import tempfile
 from pathlib import Path
 
+from mir.common.errors import CancelledError, DownloadError
 from mir.common.logging import get_logger
 from mir.common.types import MediaBundle, ProgressCallback, VideoInfo
 from mir.config import MirConfig, load_config
@@ -48,6 +50,9 @@ __all__ = [
 ]
 
 _log = get_logger(__name__)
+
+_FORMAT_PROBLEM = re.compile(r"requested format|format is not available", re.I)
+"""Отказ пробы, который скачиванию не помеха: оно выбирает формат само."""
 
 
 def ingest(
@@ -97,7 +102,16 @@ def ingest(
         title = downloader.cache.title_of(resolved)
     elif platform.name != "LOCAL_FILE":
         try:
-            title = downloader.probe(str(source)).title
+            title = downloader.probe(str(source), progress=progress).title
+        except CancelledError:
+            raise
+        except DownloadError as exc:
+            # Скачивание упёрлось бы в ту же причину и ещё раз прогнало бы
+            # те же повторные попытки: человек ждал бы вдвое дольше ради
+            # того же отказа. Исключение — выбор формата: у скачивания он свой.
+            if not _FORMAT_PROBLEM.search(str(exc)):
+                raise
+            _log.debug("не удалось получить название заранее: %s", exc)
         except Exception as exc:
             _log.debug("не удалось получить название заранее: %s", exc)
 

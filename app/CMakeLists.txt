@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(mir_app VERSION 0.7.0 LANGUAGES CXX)
+project(mir_app VERSION 0.7.1 LANGUAGES CXX)
 
 # Настольное приложение: Qt Widgets на C++ и конвейер mir через встроенный
 # Python (pybind11 embed). Сборка — app/README.md; на Windows проще
@@ -57,6 +57,7 @@ file(TO_CMAKE_PATH "${Python3_EXECUTABLE}" MIR_PYTHON_EXECUTABLE)
 message(STATUS "Встроенный Python: ${MIR_PYTHON_HOME} (${Python3_VERSION})")
 
 set(MIR_APP_SOURCES
+    src/ActionLog.cpp src/ActionLog.h
     src/AppSettings.cpp src/AppSettings.h
     src/Backend.cpp src/Backend.h
     src/InstallDialog.cpp src/InstallDialog.h
@@ -159,6 +160,7 @@ if(MIR_APP_TESTS)
     mir_app_test(test_stage_panel)
     mir_app_test(test_pdf_preview)
     mir_app_test(test_main_window tests/FakeBackend.h)
+    mir_app_test(test_action_log)
 
     add_executable(test_python_bridge tests/test_python_bridge.cpp)
     target_link_libraries(test_python_bridge PRIVATE mir_app_python Qt6::Test)

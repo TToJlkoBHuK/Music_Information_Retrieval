@@ -7,6 +7,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg g++ make \
     && rm -rf /var/lib/apt/lists/*
 
+# Движок JavaScript: без него yt-dlp не разбирает защиту ссылок YouTube.
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
+
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \

@@ -44,15 +44,18 @@ private:
     void clearCache();
     void updateProxyField();
     void installSound();
+    void updateLoader();
 
     AppSettings* settings_;
     Backend* backend_;
     QString python_;
     QTabWidget* tabs_;
     QPushButton* install_;
+    QPushButton* updateLoader_;
     QComboBox* language_;
     QComboBox* noteNames_;
     QLineEdit* saveDir_;
+    QCheckBox* actionLog_;
     QComboBox* proxyMode_;
     QLineEdit* proxy_;
     QComboBox* device_;
@@ -63,6 +66,7 @@ private:
     QLabel* musescoreStatus_;
     QLabel* networkStatus_;
     QLabel* modelStatus_;
+    QLabel* youtubeStatus_;
 };
 
 }  // namespace mir

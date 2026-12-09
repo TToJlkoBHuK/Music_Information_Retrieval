@@ -1,9 +1,11 @@
 #include "SettingsDialog.h"
 
+#include "ActionLog.h"
 #include "InstallDialog.h"
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
@@ -15,6 +17,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTabWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace mir {
@@ -67,6 +70,20 @@ SettingsDialog::SettingsDialog(AppSettings* settings, Backend* backend, const QS
     auto* languageHint = new QLabel(tr("The interface language changes after a restart."), general);
     languageHint->setWordWrap(true);
     generalForm->addRow(languageHint);
+    // Журнал действий: что нажималось и как шла обработка — для поиска ошибок.
+    actionLog_ = new QCheckBox(tr("Keep a log of my actions (helps to find errors)"), general);
+    actionLog_->setChecked(settings_->actionLog());
+    actionLog_->setToolTip(tr("A text file on this computer: which buttons were pressed, what was "
+                              "chosen, how the processing went. It is not sent anywhere."));
+    auto* openLogs = new QPushButton(tr("Open the log folder"), general);
+    auto* logRow = new QHBoxLayout();
+    logRow->addWidget(actionLog_, 1);
+    logRow->addWidget(openLogs);
+    generalForm->addRow(logRow);
+    connect(openLogs, &QPushButton::clicked, this, []() {
+        QDir().mkpath(ActionLog::folder());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(ActionLog::folder()));
+    });
     tabs->addTab(general, tr("General"));
 
     // --- Соединение
@@ -125,7 +142,9 @@ SettingsDialog::SettingsDialog(AppSettings* settings, Backend* backend, const QS
     musescoreStatus_ = new QLabel(tools);
     networkStatus_ = new QLabel(tools);
     modelStatus_ = new QLabel(tools);
-    for (QLabel* label : {ffmpegStatus_, musescoreStatus_, networkStatus_, modelStatus_}) {
+    youtubeStatus_ = new QLabel(tools);
+    youtubeStatus_->setObjectName(QStringLiteral("youtubeStatus"));
+    for (QLabel* label : {ffmpegStatus_, musescoreStatus_, networkStatus_, modelStatus_, youtubeStatus_}) {
         label->setWordWrap(true);
         label->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::LinksAccessibleByMouse);
         label->setOpenExternalLinks(true);
@@ -139,6 +158,13 @@ SettingsDialog::SettingsDialog(AppSettings* settings, Backend* backend, const QS
     toolsLayout->addRow(QString(), install_);
     connect(install_, &QPushButton::clicked, this, &SettingsDialog::installSound);
     toolsLayout->addRow(tr("Model weights:"), modelStatus_);
+    toolsLayout->addRow(QStringLiteral("YouTube:"), youtubeStatus_);
+    // Всегда под рукой: YouTube ломает загрузку и тогда, когда всё «в порядке».
+    updateLoader_ = new QPushButton(tr("Update the YouTube loader…"), tools);
+    updateLoader_->setObjectName(QStringLiteral("updateLoader"));
+    updateLoader_->setVisible(!python_.isEmpty());
+    toolsLayout->addRow(QString(), updateLoader_);
+    connect(updateLoader_, &QPushButton::clicked, this, &SettingsDialog::updateLoader);
     auto* recheck = new QPushButton(tr("Check again"), tools);
     toolsLayout->addRow(QString(), recheck);
     tabs->addTab(tools, tr("Components"));
@@ -200,6 +226,15 @@ void SettingsDialog::refreshTools() {
     const bool model = status.value(QStringLiteral("model")).toBool();
     modelStatus_->setText(model ? statusText(true, tr("downloaded"), QString())
                                 : tr("will be downloaded on the first analysis (about 170 MB)"));
+    // Загрузчик роликов: версия yt-dlp и движок JavaScript для защиты YouTube.
+    const QString youtube = status.value(QStringLiteral("youtube")).toString();
+    const QString runtime = status.value(QStringLiteral("js_runtime")).toString();
+    youtubeStatus_->setText(statusText(
+        youtube.isEmpty(),
+        tr("ready — yt-dlp %1, JavaScript: %2")
+            .arg(status.value(QStringLiteral("yt_dlp")).toString(),
+                 QDir::toNativeSeparators(runtime).toHtmlEscaped()),
+        youtube.toHtmlEscaped()));
     if (status.contains(QStringLiteral("error"))) {
         ffmpegStatus_->setText(status.value(QStringLiteral("error")).toString());
     }
@@ -209,6 +244,12 @@ void SettingsDialog::showComponents() { tabs_->setCurrentIndex(tabs_->count() - 
 
 void SettingsDialog::installSound() {
     InstallDialog dialog(python_, device_->currentData().toString() == QStringLiteral("cuda"), this);
+    dialog.exec();
+    refreshTools();
+}
+
+void SettingsDialog::updateLoader() {
+    InstallDialog dialog(python_, InstallDialog::loaderPlan(), this);
     dialog.exec();
     refreshTools();
 }
@@ -241,7 +282,11 @@ bool SettingsDialog::save() {
     settings_->setBuildPdf(pdf_->isChecked());
     settings_->setMusescore(QDir::fromNativeSeparators(musescore_->text().trimmed()));
     settings_->setCacheDir(QDir::fromNativeSeparators(cacheDir_->text().trimmed()));
+    settings_->setActionLog(actionLog_->isChecked());
     settings_->sync();
+    // Выключить — сразу; включить — сразу, если журнал открыт при запуске,
+    // иначе со следующего запуска.
+    ActionLog::setEnabled(actionLog_->isChecked());
     return languageChanged;
 }
 

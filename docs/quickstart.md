@@ -131,14 +131,32 @@ docker compose run --rm mir python -m scripts.ingest_cli fetch "data/videos/ро
 docker compose run --rm mir python -m scripts.ingest_cli fetch "https://youtu.be/ID" -o data/output -v
 ```
 
+## Если YouTube не скачивается
+
+Сообщения yt-dlp «nsig extraction failed», «Falling back to generic n function search», «The page needs to be reloaded», «Signature extraction failed» не связаны ни с VPN, ни с длиной ролика: YouTube регулярно меняет защиту ссылок, и старые версии yt-dlp её больше не разбирают. С версии 2025.11.12 yt-dlp для этого нужен движок JavaScript.
+
+Проще всего — из окна программы: ⚙ → «Компоненты» → «Обновить загрузчик YouTube…». Кнопка ставит свежий `yt-dlp[default]` (со скриптами `yt-dlp-ejs`) и Deno пакетом Python именно в тот Python, на котором работает программа, — в том числе во встроенный Python дистрибутива. После обновления программу нужно перезапустить.
+
+Из консоли — обязательно тем же Python, что и программа. На компьютере их бывает несколько: `python` может оказаться 3.14, а `run` выбирает первый из `py -3.12`, `py -3.11`, … , где есть OpenCV (`run which` покажет какой). Обновить `python -m pip` не тот Python — частая ловушка: yt-dlp свежий, а программа видит старый.
+
+```powershell
+run which                                   # какой Python у программы
+py -3.11 -m pip install -U "yt-dlp[default]"
+py -3.11 -m yt_dlp --version                # 2025.11.12 или новее
+winget install DenoLand.Deno
+```
+
+Сообщения об ошибке программы пишут команду уже с полным путём к нужному Python. Deno программа находит сама, даже если терминал открыт до установки. Что найдено — в окне: ⚙ → «Компоненты» → строка YouTube.
+
 ## Вариант 2: локальная установка
 
-Нужны Python 3.10+ и FFmpeg в `PATH`.
+Нужны Python 3.10+ и FFmpeg в `PATH`; для роликов с YouTube — ещё движок JavaScript Deno (или Node.js 20+).
 
 === "Windows"
 
     ```powershell
     winget install Gyan.FFmpeg
+    winget install DenoLand.Deno
     python -m venv .venv
     .venv\Scripts\activate
     pip install -e ".[dev,docs]"
@@ -148,6 +166,7 @@ docker compose run --rm mir python -m scripts.ingest_cli fetch "https://youtu.be
 
     ```bash
     sudo apt install ffmpeg python3-venv
+    curl -fsSL https://deno.land/install.sh | sh
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -e ".[dev,docs]"
@@ -351,7 +370,7 @@ run transcribe "https://www.youtube.com/watch?v=4Tr0otuiQuU" --out output
 run app-dist
 ```
 
-Папка `dist\MIR` с программой, встроенным Python и FFmpeg; с Inno Setup 6.3+ (`winget install JRSoftware.InnoSetup`) — ещё и установщик `dist\MIR-setup-0.7.0.exe`. После сборки дистрибутив сам проверяется в окружении без Python и FFmpeg системы.
+Папка `dist\MIR` с программой, встроенным Python и FFmpeg; с Inno Setup 6.3+ (`winget install JRSoftware.InnoSetup`) — ещё и установщик `dist\MIR-setup-0.7.1.exe`. После сборки дистрибутив сам проверяется в окружении без Python и FFmpeg системы.
 
 ## Проверка качества кода
 

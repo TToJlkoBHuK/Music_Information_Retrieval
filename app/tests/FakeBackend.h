@@ -97,12 +97,16 @@ public:
         return {QStringLiteral("3/4"), QStringLiteral("4/4"), QStringLiteral("12/8")};
     }
 
-    QVariantMap toolStatus(const PipelineOptions&) override {
-        return {{QStringLiteral("ffmpeg"), QStringLiteral("/usr/bin/ffmpeg")},
-                {QStringLiteral("musescore"), QString()},
-                {QStringLiteral("transcription"), QString()},
-                {QStringLiteral("model"), true}};
-    }
+    // Что «нашлось» на компьютере; тест может поменять любое поле.
+    QVariantMap tools = {{QStringLiteral("ffmpeg"), QStringLiteral("/usr/bin/ffmpeg")},
+                         {QStringLiteral("musescore"), QString()},
+                         {QStringLiteral("transcription"), QString()},
+                         {QStringLiteral("model"), true},
+                         {QStringLiteral("youtube"), QString()},
+                         {QStringLiteral("yt_dlp"), QStringLiteral("2026.11.23")},
+                         {QStringLiteral("js_runtime"), QStringLiteral("/usr/bin/deno")}};
+
+    QVariantMap toolStatus(const PipelineOptions&) override { return tools; }
 
     qint64 clearCache(const QString&) override { return 0; }
 

@@ -5,6 +5,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QEvent>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -27,6 +28,29 @@ QLabel* valueLabel(QWidget* parent, const char* name) {
     label->setWordWrap(true);
     return label;
 }
+
+// Колесо мыши над списком, полем с числом или ползунком меняет значение,
+// даже если человек просто прокручивал панель: на тестовом прогоне
+// прокрутка прошла через «Размер» и перебрала все двенадцать вариантов.
+// Пока элемент не в фокусе, колесо достаётся панели и прокручивает её.
+class WheelGuard : public QObject {
+public:
+    using QObject::QObject;
+
+    void guard(QWidget* widget) {
+        widget->setFocusPolicy(Qt::StrongFocus);
+        widget->installEventFilter(this);
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::Wheel && !static_cast<QWidget*>(watched)->hasFocus()) {
+            event->ignore();  // не принято — Qt передаст колесо родителю
+            return true;
+        }
+        return false;
+    }
+};
 
 }  // namespace
 
@@ -86,6 +110,11 @@ ResultPanel::ResultPanel(QWidget* parent) : QWidget(parent) {
         tr("How strongly notes are pulled to simple rhythms. Left — closer to how it was "
            "played, right — simpler notation."));
     quantizeValue_ = new QLabel(fix);
+    auto* wheel = new WheelGuard(this);
+    for (QWidget* widget : {static_cast<QWidget*>(tempo_), static_cast<QWidget*>(key_),
+                            static_cast<QWidget*>(meter_), static_cast<QWidget*>(quantize_)}) {
+        wheel->guard(widget);
+    }
     auto* tempoRow = new QHBoxLayout();
     tempoRow->addWidget(tempo_, 1);
     tempoRow->addWidget(autoTempo_);

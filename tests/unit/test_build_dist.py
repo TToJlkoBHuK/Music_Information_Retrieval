@@ -28,8 +28,10 @@ def dist() -> ModuleType:
 
 def test_dependencies_come_from_pyproject(dist: ModuleType) -> None:
     packages = dist.runtime_dependencies(SCRIPT.parents[2] / "pyproject.toml")
-    names = {package.split(">")[0].split(";")[0].strip() for package in packages}
+    names = {package.split(">")[0].split(";")[0].split("[")[0].strip() for package in packages}
     assert {"numpy", "opencv-python-headless", "librosa", "music21", "yt-dlp"} <= names
+    # yt-dlp — со скриптами для YouTube (yt-dlp-ejs), иначе ролики не скачиваются.
+    assert any(package.startswith("yt-dlp[default]") for package in packages)
     # PyTorch в дистрибутив не входит: ставится из окна по кнопке.
     assert not any(name.startswith("torch") for name in names)
 
