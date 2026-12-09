@@ -12,6 +12,7 @@
 | Окно (Qt, QtPdf) | в дистрибутиве | без него ничего не работает |
 | Python 3.x (embeddable с python.org) | в дистрибутиве | NF-13: без установки Python |
 | numpy, OpenCV, librosa, music21, yt-dlp | в дистрибутиве | основной разбор |
+| Deno (движок JavaScript, пакет `deno`) | в дистрибутиве | без него YouTube не отдаёт ролики |
 | pip | в дистрибутиве | ставит распознавание звука из окна |
 | FFmpeg | в дистрибутиве | загрузка и извлечение звука нужны всегда |
 | PyTorch и модель ByteDance | из окна, по кнопке | ~1 ГБ на диске; без неё ноты по видео |
@@ -23,6 +24,7 @@
     MIR/
       MIR.exe, python3XX.dll, Qt6*.dll, platforms/, translations/ ...
       python/            встраиваемый Python: python3XX.zip, *.pyd, Lib/site-packages
+                         (Deno — Lib/site-packages/bin/deno.exe)
       lib/mir, lib/config
       tools/ffmpeg/bin   ffmpeg.exe, ffprobe.exe
 
@@ -71,6 +73,19 @@ VC_RUNTIME = (
 """Библиотеки MSVC: Qt и программе они нужны, а на чистой системе их нет."""
 
 
+BUNDLED = ("deno",)
+"""Пакеты дистрибутива сверх зависимостей проекта.
+
+Deno нужен yt-dlp с версии 2025.11.12, чтобы разобрать защиту ссылок
+YouTube. Разработчику его ставит winget, а у музыканта его нет — без
+встроенного YouTube при первом же запуске был бы помечен красным.
+"""
+
+KEEP_SCRIPTS = frozenset({"deno", "deno.exe"})
+"""Что оставить из папок со скриптами pip: остальное там — лаунчеры
+консольных команд, которые в дистрибутиве не нужны."""
+
+
 def log(message: str) -> None:
     """Сообщение о ходе сборки."""
     print(f"[dist] {message}", flush=True)
@@ -85,6 +100,42 @@ def runtime_dependencies(pyproject: Path) -> list[str]:
 
     data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
     return [str(item) for item in data["project"]["dependencies"]]
+
+
+def dist_packages(pyproject: Path) -> list[str]:
+    """Что ставится во встроенный Python: зависимости, Deno и pip."""
+    return [*runtime_dependencies(pyproject), *BUNDLED, "pip"]
+
+
+def prune_scripts(site_packages: Path) -> None:
+    """Убрать лаунчеры команд pip (`bin/`, `Scripts/`), кроме Deno.
+
+    `pip install --target` кладёт исполняемые файлы пакетов в `bin/`;
+    пакет `deno` ищет свой `deno.exe` именно там.
+    """
+    for folder in (site_packages / "bin", site_packages / "Scripts"):
+        if not folder.exists():
+            continue
+        for item in folder.iterdir():
+            if item.name.lower() in KEEP_SCRIPTS:
+                continue
+            if item.is_dir():
+                shutil.rmtree(item)
+            else:
+                item.unlink()
+        if not any(folder.iterdir()):
+            folder.rmdir()
+
+
+def inside(path: str, folder: Path) -> bool:
+    """Лежит ли файл внутри папки — для проверки, что движок свой."""
+    if not path:
+        return False
+    try:
+        Path(path).resolve().relative_to(folder.resolve())
+    except ValueError:
+        return False
+    return True
 
 
 def embed_candidates(version: tuple[int, int, int]) -> list[str]:
@@ -266,7 +317,7 @@ class Builder:
     def install_packages(self) -> None:
         """Зависимости проекта и pip — в site-packages встроенного Python."""
         target = self.dist / "python" / "Lib" / "site-packages"
-        packages = [*runtime_dependencies(ROOT / "pyproject.toml"), "pip"]
+        packages = dist_packages(ROOT / "pyproject.toml")
         log(f"библиотеки: {', '.join(packages)}")
         subprocess.run(
             [sys.executable, "-m", "pip", "install", "--target", str(target),
@@ -274,9 +325,9 @@ class Builder:
              *packages],
             check=True,
         )  # fmt: skip
-        for scripts in (target / "bin", target / "Scripts"):
-            if scripts.exists():
-                shutil.rmtree(scripts)
+        prune_scripts(target)
+        if not (target / "bin" / "deno.exe").is_file():
+            raise SystemExit(f"Deno не попал в дистрибутив: нет {target / 'bin' / 'deno.exe'}")
 
     def copy_project(self) -> None:
         """Пакет mir и конфигурация — в lib/."""
@@ -332,6 +383,11 @@ class Builder:
         log("самопроверка:\n" + json.dumps(data, ensure_ascii=False, indent=2))
         if completed.returncode != 0 or not data.get("ok"):
             raise SystemExit("самопроверка дистрибутива не прошла")
+        # Свой Deno, а не тот, что стоит у разработчика: иначе на чужой
+        # машине YouTube не заработает, а здесь этого не будет видно.
+        runtime = str(data.get("tools", {}).get("js_runtime", ""))
+        if not inside(runtime, self.dist):
+            raise SystemExit(f"самопроверка: YouTube взял бы не встроенный Deno, а «{runtime}»")
 
     def package(self) -> Path:
         """Установщик Inno Setup или, без него, zip."""

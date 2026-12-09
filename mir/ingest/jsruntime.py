@@ -94,14 +94,21 @@ def _pip_deno() -> Path | None:
 def find_js_runtimes() -> dict[str, dict[str, str]]:
     """Найденные движки в формате параметра yt-dlp `js_runtimes`.
 
+    Deno ищется в PATH, затем в пакете Python (так он встроен в
+    дистрибутив и так его ставит кнопка обновления), затем в папках
+    установщиков: свой проверенный движок важнее случайно найденного.
+
     Returns:
         `{"deno": {"path": "..."}, ...}`; пустой словарь — движка нет.
     """
     runtimes: dict[str, dict[str, str]] = {}
     for name in RUNTIMES:
-        path = _which(name)
+        found = shutil.which(name)
+        path = Path(found) if found else None
         if path is None and name == "deno":
             path = _pip_deno()
+        if path is None:
+            path = _which(name)
         if path is not None:
             runtimes[name] = {"path": str(path)}
     return runtimes

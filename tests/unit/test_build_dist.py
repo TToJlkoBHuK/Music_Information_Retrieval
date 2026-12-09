@@ -36,6 +36,33 @@ def test_dependencies_come_from_pyproject(dist: ModuleType) -> None:
     assert not any(name.startswith("torch") for name in names)
 
 
+def test_deno_goes_into_the_distribution(dist: ModuleType) -> None:
+    """Без Deno YouTube у музыканта не заработает: у него нет winget-установки."""
+    packages = dist.dist_packages(SCRIPT.parents[2] / "pyproject.toml")
+    assert "deno" in packages
+    assert packages[-1] == "pip"
+
+
+def test_command_launchers_are_removed_but_deno_stays(dist: ModuleType, tmp_path: Path) -> None:
+    site = tmp_path / "site-packages"
+    for name in ("bin/deno.exe", "bin/websockets.exe", "bin/mid3v2.exe", "Scripts/pip.exe"):
+        (site / name).parent.mkdir(parents=True, exist_ok=True)
+        (site / name).touch()
+    dist.prune_scripts(site)
+    assert sorted(p.relative_to(site).as_posix() for p in site.rglob("*")) == [
+        "bin",
+        "bin/deno.exe",
+    ]
+
+
+def test_self_test_wants_the_bundled_engine(dist: ModuleType, tmp_path: Path) -> None:
+    folder = tmp_path / "dist" / "MIR"
+    bundled = folder / "python" / "Lib" / "site-packages" / "bin" / "deno.exe"
+    assert dist.inside(str(bundled), folder)
+    assert not dist.inside(str(tmp_path / "WinGet" / "Links" / "deno.exe"), folder)
+    assert not dist.inside("", folder)
+
+
 def test_embedded_python_of_the_same_branch(dist: ModuleType) -> None:
     # Ветка без готовых сборок: берётся последний выпуск с ними, ABI тот же.
     assert dist.embed_candidates((3, 11, 13)) == ["3.11.13", "3.11.9"]
