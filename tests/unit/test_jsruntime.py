@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -12,14 +15,14 @@ from mir.ingest import jsruntime
 @pytest.fixture
 def no_runtimes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """Ни одного движка ни в PATH, ни в известных папках."""
-    monkeypatch.setattr(jsruntime.shutil, "which", lambda name: None)
+    monkeypatch.setattr(shutil, "which", lambda name: None)
     monkeypatch.setattr(jsruntime, "_search_dirs", lambda: [tmp_path])
     return tmp_path
 
 
 def test_runtime_outside_path_is_found(no_runtimes: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Deno поставили через winget, а программа запущена из старого терминала."""
-    name = "deno.exe" if jsruntime.os.name == "nt" else "deno"
+    name = "deno.exe" if os.name == "nt" else "deno"
     (no_runtimes / name).write_text("")
     assert jsruntime.find_js_runtimes() == {"deno": {"path": str(no_runtimes / name)}}
 
@@ -39,7 +42,7 @@ def test_missing_runtime_is_named(no_runtimes: Path, monkeypatch: pytest.MonkeyP
 def test_everything_in_place(no_runtimes: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(jsruntime, "ytdlp_version", lambda: "2026.11.23.120000")
     monkeypatch.setattr(
-        jsruntime.shutil, "which", lambda name: f"/usr/bin/{name}" if name == "node" else None
+        shutil, "which", lambda name: f"/usr/bin/{name}" if name == "node" else None
     )
     assert jsruntime.youtube_problem() == ""
 
@@ -47,9 +50,7 @@ def test_everything_in_place(no_runtimes: Path, monkeypatch: pytest.MonkeyPatch)
 def test_options_pass_runtime_and_fallback_scripts(
     no_runtimes: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(
-        jsruntime.shutil, "which", lambda name: "/opt/deno" if name == "deno" else None
-    )
+    monkeypatch.setattr(shutil, "which", lambda name: "/opt/deno" if name == "deno" else None)
     monkeypatch.setattr(jsruntime, "has_ejs", lambda: False)
     options = jsruntime.ytdlp_options()
     assert options["js_runtimes"] == {"deno": {"path": str(Path("/opt/deno"))}}
@@ -71,7 +72,7 @@ def test_deno_from_pip_package(no_runtimes: Path, monkeypatch: pytest.MonkeyPatc
 
 
 def test_commands_quote_paths_with_spaces(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(jsruntime.sys, "executable", r"C:\Users\Анна Петрова\MIR\python\python.exe")
+    monkeypatch.setattr(sys, "executable", r"C:\Users\Анна Петрова\MIR\python\python.exe")
     assert jsruntime.pip_command("yt-dlp[default]", "deno") == (
         r'"C:\Users\Анна Петрова\MIR\python\python.exe" -m pip install -U "yt-dlp[default]" deno'
     )
