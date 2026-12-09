@@ -1304,6 +1304,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#jsruntimepy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        jsruntime.py
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#demuxerpy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3087,6 +3098,8 @@
       
         
       
+        
+      
     
     
     
@@ -3212,6 +3225,34 @@
     
   
     downloader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/ingest/jsruntime.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    jsruntime
   
 
     
@@ -4112,6 +4153,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#jsruntimepy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        jsruntime.py
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#demuxerpy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4180,9 +4232,10 @@
 <h2 id="файлы">Файлы<a class="headerlink" href="#файлы" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ingest/
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── downloader.py    скачивание по ссылке (yt-dlp)
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── demuxer.py       разделение на видео и аудио (FFmpeg)
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── cache.py         кэш скачанных роликов
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>└── sources.py       распознавание платформы по URL
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── jsruntime.py     движок JavaScript для защиты ссылок YouTube
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── demuxer.py       разделение на видео и аудио (FFmpeg)
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── cache.py         кэш скачанных роликов
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>└── sources.py       распознавание платформы по URL
 </code></pre></div>
 <h2 id="sourcespy"><code>sources.py</code><a class="headerlink" href="#sourcespy" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Platform</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
@@ -4227,7 +4280,7 @@
 <a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="sd">        доступные разрешения. Нужно, чтобы показать пользователю,</span>
 <a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="sd">        что именно будет качаться, и оценить время."""</span>
 </code></pre></div>
-<p><strong>Выбор качества.</strong> Чем выше разрешение и fps, тем точнее распознавание: при 60 fps шаг между кадрами 16 мс вместо 33, что вдвое улучшает временное разрешение трекинга блоков. Но 4K тянуть смысла нет — клавиатура и блоки уверенно различимы уже на 1080p, а время скачивания и декодирования растёт квадратично. Отсюда потолок 1080p с приоритетом высокого fps.</p>
+<p><strong>Выбор качества.</strong> Чем выше разрешение и fps, тем точнее распознавание: при 60 fps шаг между кадрами 16 мс вместо 33, что вдвое улучшает временное разрешение трекинга блоков. Но 4K тянуть смысла нет — клавиатура и блоки уверенно различимы уже на 1080p, а время скачивания и декодирования растёт квадратично. Отсюда потолок 1080p с приоритетом высокого fps. При равных разрешении и fps берётся H.264, а не AV1, который yt-dlp выбирает по умолчанию: разбор кадров прыгает по ролику (образцы для поиска клавиатуры, начало и конец), а в AV1 каждый переход — долгая расшифровка от опорного кадра, и некоторые сборки OpenCV AV1 не читают вовсе.</p>
 <p><strong>Обработка ошибок.</strong> Все исключения yt-dlp переводятся в <code>DownloadError</code> с русским сообщением:</p>
 <table>
 <thead>
@@ -4253,8 +4306,15 @@
 <td>Не тот тип ссылки</td>
 <td>«Это ссылка на плейлист. Укажите ссылку на конкретное видео»</td>
 </tr>
+<tr>
+<td>Устаревший yt-dlp или нет движка JavaScript (<code>nsig extraction failed</code>, <code>The page needs to be reloaded</code>)</td>
+<td>«YouTube защищает ссылки на видео, и загрузчик роликов (yt-dlp) не смог эту защиту разобрать…» и две команды: обновить <code>yt-dlp[default]</code>, поставить Deno</td>
+</tr>
 </tbody>
 </table>
+<h2 id="jsruntimepy"><code>jsruntime.py</code><a class="headerlink" href="#jsruntimepy" title="Permanent link">&para;</a></h2>
+<p>С версии 2025.11.12 yt-dlp разбирает защиту ссылок YouTube (подпись и «n challenge») не встроенным интерпретатором, а внешним движком JavaScript — Deno, Node 20+, Bun — и скриптами из пакета <code>yt-dlp-ejs</code>. Без них YouTube отдаёт часть форматов или не отдаёт ничего. Поэтому зависимость в <code>pyproject.toml</code> — <code>yt-dlp[default]&gt;=2025.11.12</code> (extras <code>default</code> ставит <code>yt-dlp-ejs</code>).</p>
+<p>Модуль ищет движок в <code>PATH</code> и там, где его оставляют установщики (<code>%LOCALAPPDATA%\Microsoft\WinGet\Links</code>, <code>~/.deno/bin</code>, <code>Program Files\nodejs</code>), и передаёт путь в параметр yt-dlp <code>js_runtimes</code> явно: winget меняет <code>PATH</code> только новым процессам. Если <code>yt-dlp-ejs</code> не установлен, yt-dlp разрешается взять те же скрипты с GitHub (<code>remote_components: ["ejs:github"]</code>). Deno, поставленный пакетом Python (<code>pip install deno</code>, так его ставит кнопка «Обновить загрузчик YouTube…»), находится через <code>deno.find_deno_bin()</code>. <code>youtube_problem()</code> объясняет, чего не хватает; окно показывает это при запуске и во вкладке «Компоненты». Команды pip в подсказках пишутся с полным путём к Python программы (<code>sys.executable</code>): на компьютере бывает несколько интерпретаторов, и <code>python -m pip</code> легко обновит не тот.</p>
 <h2 id="demuxerpy"><code>demuxer.py</code><a class="headerlink" href="#demuxerpy" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Demuxer</span><span class="p">:</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">split</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">video_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">work_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MediaBundle</span><span class="p">:</span>

@@ -754,6 +754,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#если-youtube-не-скачивается" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Если YouTube не скачивается
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#вариант-2-локальная-установка" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3453,6 +3464,8 @@
       
         
       
+        
+      
     
     
     
@@ -3578,6 +3591,34 @@
     
   
     downloader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/ingest/jsruntime.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    jsruntime
   
 
     
@@ -4556,6 +4597,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#если-youtube-не-скачивается" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Если YouTube не скачивается
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#вариант-2-локальная-установка" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4983,30 +5035,42 @@
 <p>Чтобы увидеть, что происходит, добавьте <code>-v</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>mir<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>scripts.ingest_cli<span class="w"> </span>fetch<span class="w"> </span><span class="s2">"https://youtu.be/ID"</span><span class="w"> </span>-o<span class="w"> </span>data/output<span class="w"> </span>-v
 </code></pre></div>
+<h2 id="если-youtube-не-скачивается">Если YouTube не скачивается<a class="headerlink" href="#если-youtube-не-скачивается" title="Permanent link">&para;</a></h2>
+<p>Сообщения yt-dlp «nsig extraction failed», «Falling back to generic n function search», «The page needs to be reloaded», «Signature extraction failed» не связаны ни с VPN, ни с длиной ролика: YouTube регулярно меняет защиту ссылок, и старые версии yt-dlp её больше не разбирают. С версии 2025.11.12 yt-dlp для этого нужен движок JavaScript.</p>
+<p>Проще всего — из окна программы: ⚙ → «Компоненты» → «Обновить загрузчик YouTube…». Кнопка ставит свежий <code>yt-dlp[default]</code> (со скриптами <code>yt-dlp-ejs</code>) и Deno пакетом Python именно в тот Python, на котором работает программа, — в том числе во встроенный Python дистрибутива. После обновления программу нужно перезапустить.</p>
+<p>Из консоли — обязательно тем же Python, что и программа. На компьютере их бывает несколько: <code>python</code> может оказаться 3.14, а <code>run</code> выбирает первый из <code>py -3.12</code>, <code>py -3.11</code>, … , где есть OpenCV (<code>run which</code> покажет какой). Обновить <code>python -m pip</code> не тот Python — частая ловушка: yt-dlp свежий, а программа видит старый.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">run</span> <span class="n">which</span>                                   <span class="c"># какой Python у программы</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">py</span> <span class="p">-</span><span class="n">3</span><span class="p">.</span><span class="n">11</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">-U</span> <span class="s2">"yt-dlp[default]"</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">py</span> <span class="p">-</span><span class="n">3</span><span class="p">.</span><span class="n">11</span> <span class="n">-m</span> <span class="n">yt_dlp</span> <span class="p">-</span><span class="n">-version</span>                <span class="c"># 2025.11.12 или новее</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">winget</span> <span class="n">install</span> <span class="n">DenoLand</span><span class="p">.</span><span class="n">Deno</span>
+</code></pre></div>
+<p>Сообщения об ошибке программы пишут команду уже с полным путём к нужному Python. Deno программа находит сама, даже если терминал открыт до установки. Что найдено — в окне: ⚙ → «Компоненты» → строка YouTube.</p>
 <h2 id="вариант-2-локальная-установка">Вариант 2: локальная установка<a class="headerlink" href="#вариант-2-локальная-установка" title="Permanent link">&para;</a></h2>
-<p>Нужны Python 3.10+ и FFmpeg в <code>PATH</code>.</p>
+<p>Нужны Python 3.10+ и FFmpeg в <code>PATH</code>; для роликов с YouTube — ещё движок JavaScript Deno (или Node.js 20+).</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Windows</label><label for="__tabbed_1_2">Linux</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">winget</span> <span class="n">install</span> <span class="n">Gyan</span><span class="p">.</span><span class="n">FFmpeg</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">venv</span> <span class="p">.</span><span class="n">venv</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="p">.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">activate</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">pip</span> <span class="n">install</span> <span class="n">-e</span> <span class="s2">".[dev,docs]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">winget</span> <span class="n">install</span> <span class="n">Gyan</span><span class="p">.</span><span class="n">FFmpeg</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">winget</span> <span class="n">install</span> <span class="n">DenoLand</span><span class="p">.</span><span class="n">Deno</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">venv</span> <span class="p">.</span><span class="n">venv</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="p">.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">activate</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="n">pip</span> <span class="n">install</span> <span class="n">-e</span> <span class="s2">".[dev,docs]"</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>ffmpeg<span class="w"> </span>python3-venv
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nb">source</span><span class="w"> </span>.venv/bin/activate
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev,docs]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>ffmpeg<span class="w"> </span>python3-venv
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://deno.land/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev,docs]"</span>
 </code></pre></div>
 </div>
 </div>
 </div>
 <p>Проверка:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>pytest<span class="w"> </span>tests<span class="w"> </span>-q
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>python<span class="w"> </span>-m<span class="w"> </span>scripts.ingest_cli<span class="w"> </span>url<span class="w"> </span><span class="s2">"https://youtu.be/dQw4w9WgXcQ?t=42"</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>python<span class="w"> </span>-m<span class="w"> </span>scripts.ingest_cli<span class="w"> </span>fetch<span class="w"> </span>./video.mp4<span class="w"> </span>-o<span class="w"> </span>./output
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pytest<span class="w"> </span>tests<span class="w"> </span>-q
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>python<span class="w"> </span>-m<span class="w"> </span>scripts.ingest_cli<span class="w"> </span>url<span class="w"> </span><span class="s2">"https://youtu.be/dQw4w9WgXcQ?t=42"</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>python<span class="w"> </span>-m<span class="w"> </span>scripts.ingest_cli<span class="w"> </span>fetch<span class="w"> </span>./video.mp4<span class="w"> </span>-o<span class="w"> </span>./output
 </code></pre></div>
 <h2 id="команды-cli">Команды CLI<a class="headerlink" href="#команды-cli" title="Permanent link">&para;</a></h2>
 <table>
@@ -5042,81 +5106,81 @@
 <p>Общие флаги: <code>-v</code> — подробный лог, <code>-q</code> — без прогресса, <code>--proxy</code> — прокси, <code>--no-cache</code> — игнорировать кэш.</p>
 <h2 id="настройка">Настройка<a class="headerlink" href="#настройка" title="Permanent link">&para;</a></h2>
 <p>Три способа, по возрастанию приоритета:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># 1. Файл ~/.mir/config.toml</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="o">[</span>ingest<span class="o">]</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="nv">proxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"socks5://127.0.0.1:1080"</span>
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="nv">max_height</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">720</span>
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="c1"># 2. Переменные окружения</span>
-<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MIR_INGEST_PROXY</span><span class="o">=</span><span class="s2">"socks5://127.0.0.1:1080"</span>
-<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>
-<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="c1"># 3. Аргументы командной строки</span>
-<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>python<span class="w"> </span>-m<span class="w"> </span>scripts.ingest_cli<span class="w"> </span>fetch<span class="w"> </span>...<span class="w"> </span>--proxy<span class="w"> </span>socks5://127.0.0.1:1080
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="c1"># 1. Файл ~/.mir/config.toml</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="o">[</span>ingest<span class="o">]</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="nv">proxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"socks5://127.0.0.1:1080"</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="nv">max_height</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">720</span>
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="c1"># 2. Переменные окружения</span>
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MIR_INGEST_PROXY</span><span class="o">=</span><span class="s2">"socks5://127.0.0.1:1080"</span>
+<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>
+<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="c1"># 3. Аргументы командной строки</span>
+<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>python<span class="w"> </span>-m<span class="w"> </span>scripts.ingest_cli<span class="w"> </span>fetch<span class="w"> </span>...<span class="w"> </span>--proxy<span class="w"> </span>socks5://127.0.0.1:1080
 </code></pre></div>
 <p>Все параметры и обоснование значений — в разделе <a href="modules/config.html">Конфигурация</a>.</p>
 <h2 id="этап-3-разбор-видеоряда">Этап 3: разбор видеоряда<a class="headerlink" href="#этап-3-разбор-видеоряда" title="Permanent link">&para;</a></h2>
 <h3 id="самопроверка-без-единого-файла">Самопроверка без единого файла<a class="headerlink" href="#самопроверка-без-единого-файла" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>python<span class="w"> </span>scripts/vision_cli.py<span class="w"> </span>demo
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>python<span class="w"> </span>scripts/vision_cli.py<span class="w"> </span>demo
 </code></pre></div>
 <p>Собирает синтетический ролик из заранее известного списка нот, разбирает его и печатает метрики. Эталон точен по построению — ролик рисуется из него же.</p>
 <p>В <code>build/vision_demo/</code> появятся две картинки: найденная клавиатура поверх кадра и сравнение эталона с результатом.</p>
 <p>Условия варьируются: <code>--scheme dark</code>, <code>--scheme mono</code>, <code>--noise 6 --glow</code>, <code>--width 854 --height 480</code>, <code>--watermark "PIANO TUTORIAL"</code>.</p>
 <h3 id="разбор-своего-ролика">Разбор своего ролика<a class="headerlink" href="#разбор-своего-ролика" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>python<span class="w"> </span>scripts/vision_cli.py<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--overlay<span class="w"> </span>layout.png<span class="w"> </span>--roll<span class="w"> </span>roll.png
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>python<span class="w"> </span>scripts/vision_cli.py<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--csv<span class="w"> </span>notes.csv
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>python<span class="w"> </span>scripts/vision_cli.py<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--overlay<span class="w"> </span>layout.png<span class="w"> </span>--roll<span class="w"> </span>roll.png
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>python<span class="w"> </span>scripts/vision_cli.py<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--csv<span class="w"> </span>notes.csv
 </code></pre></div>
 <p>Если разметка на <code>layout.png</code> съехала, дальше смотреть незачем — проблема в детекции клавиатуры, а не в трекинге.</p>
 <h3 id="нативное-ядро-необязательно">Нативное ядро (необязательно)<a class="headerlink" href="#нативное-ядро-необязательно" title="Permanent link">&para;</a></h3>
 <p>Проект работает и без него, только медленнее: <code>mir.vision.accel</code> переключается на numpy. Сборка ускоряет покадровый разбор в 27 раз.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>run<span class="w"> </span>build
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>run<span class="w"> </span>build
 </code></pre></div>
 <p>Команда сама найдёт нужный интерпретатор, поставит pybind11 и соберёт модуль. Вручную придётся указывать интерпретатор явно ключом <code>-DPython3_EXECUTABLE</code>, иначе CMake возьмёт первый Python из PATH и соберёт модуль, который не загрузится.</p>
 <p>Ожидаемый ответ — <code>mir_core (C++)</code>. Если <code>numpy</code>, ядро не собралось или не найдено.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>./core/build/mir_core_tests<span class="w">      </span><span class="c1"># 16 проверок ядра</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>python<span class="w"> </span>scripts/bench_core.py<span class="w">     </span><span class="c1"># таблица сравнения с numpy</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>./core/build/mir_core_tests<span class="w">      </span><span class="c1"># 16 проверок ядра</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>python<span class="w"> </span>scripts/bench_core.py<span class="w">     </span><span class="c1"># таблица сравнения с numpy</span>
 </code></pre></div>
 <h2 id="этап-4-анализ-звука">Этап 4: анализ звука<a class="headerlink" href="#этап-4-анализ-звука" title="Permanent link">&para;</a></h2>
 <p>После обновления ветки один раз доустановите зависимости — добавились <code>librosa</code> и <code>soundfile</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
 </code></pre></div>
 <h3 id="самопроверка-без-единого-файла_1">Самопроверка без единого файла<a class="headerlink" href="#самопроверка-без-единого-файла_1" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>run<span class="w"> </span>audio<span class="w"> </span>demo
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>run<span class="w"> </span>audio<span class="w"> </span>demo
 </code></pre></div>
 <p>Собирает звук из известного списка нот и печатает ошибку темпа, точность атак и оценку рассинхрона двумя способами. Файл <code>build/audio_demo/beats.wav</code> — тот же звук со щелчками на найденных долях: послушайте его, это самая быстрая проверка темпа.</p>
 <h3 id="свой-ролик-без-нейросети">Свой ролик без нейросети<a class="headerlink" href="#свой-ролик-без-нейросети" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--no-transcribe<span class="w"> </span>--clicks<span class="w"> </span>beats.wav
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--no-transcribe<span class="w"> </span>--clicks<span class="w"> </span>beats.wav
 </code></pre></div>
 <p>Атаки и темп за секунды. Щелчки в <code>beats.wav</code> должны идти вместе с музыкой, высокий — на сильную долю.</p>
 <h3 id="нейросетевая-транскрипция">Нейросетевая транскрипция<a class="headerlink" href="#нейросетевая-транскрипция" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>run<span class="w"> </span>audio-setup<span class="w">                  </span><span class="c1"># PyTorch для процессора, библиотека, веса 172 МБ</span>
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>run<span class="w"> </span>audio-setup<span class="w"> </span>cuda<span class="w">             </span><span class="c1"># то же для видеокарты NVIDIA</span>
-<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>run<span class="w"> </span>audio<span class="w"> </span>doctor<span class="w">                 </span><span class="c1"># что установлено и на чём будет считать</span>
-<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--seconds<span class="w"> </span><span class="m">30</span><span class="w"> </span>--csv<span class="w"> </span>audio_notes.csv
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>run<span class="w"> </span>audio-setup<span class="w">                  </span><span class="c1"># PyTorch для процессора, библиотека, веса 172 МБ</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>run<span class="w"> </span>audio-setup<span class="w"> </span>cuda<span class="w">             </span><span class="c1"># то же для видеокарты NVIDIA</span>
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>run<span class="w"> </span>audio<span class="w"> </span>doctor<span class="w">                 </span><span class="c1"># что установлено и на чём будет считать</span>
+<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--seconds<span class="w"> </span><span class="m">30</span><span class="w"> </span>--csv<span class="w"> </span>audio_notes.csv
 </code></pre></div>
 <h3 id="ролик-по-ссылке">Ролик по ссылке<a class="headerlink" href="#ролик-по-ссылке" title="Permanent link">&para;</a></h3>
 <p>Все команды этапов 3 и 4 принимают ссылку вместо файла. Ролик скачивается один раз в кэш, дальше берётся оттуда:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span><span class="s2">"https://youtu.be/ID"</span><span class="w"> </span>--no-transcribe<span class="w"> </span>--clicks<span class="w"> </span>beats.wav
-<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span><span class="s2">"https://youtu.be/ID"</span><span class="w"> </span>--csv<span class="w"> </span>audio_notes.csv
-<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>run<span class="w"> </span>analyze<span class="w"> </span><span class="s2">"https://youtu.be/ID"</span><span class="w"> </span>--csv<span class="w"> </span>video_notes.csv
-<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>run<span class="w"> </span>audio<span class="w"> </span>sync<span class="w"> </span><span class="s2">"https://youtu.be/ID"</span><span class="w"> </span>--video-csv<span class="w"> </span>video_notes.csv<span class="w"> </span>--audio-csv<span class="w"> </span>audio_notes.csv
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span><span class="s2">"https://youtu.be/ID"</span><span class="w"> </span>--no-transcribe<span class="w"> </span>--clicks<span class="w"> </span>beats.wav
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span><span class="s2">"https://youtu.be/ID"</span><span class="w"> </span>--csv<span class="w"> </span>audio_notes.csv
+<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>run<span class="w"> </span>analyze<span class="w"> </span><span class="s2">"https://youtu.be/ID"</span><span class="w"> </span>--csv<span class="w"> </span>video_notes.csv
+<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>run<span class="w"> </span>audio<span class="w"> </span>sync<span class="w"> </span><span class="s2">"https://youtu.be/ID"</span><span class="w"> </span>--video-csv<span class="w"> </span>video_notes.csv<span class="w"> </span>--audio-csv<span class="w"> </span>audio_notes.csv
 </code></pre></div>
 <h3 id="рассинхрон-звука-и-картинки">Рассинхрон звука и картинки<a class="headerlink" href="#рассинхрон-звука-и-картинки" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>run<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--csv<span class="w"> </span>video_notes.csv
-<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>run<span class="w"> </span>audio<span class="w"> </span>sync<span class="w"> </span>video.mp4<span class="w"> </span>--video-csv<span class="w"> </span>video_notes.csv<span class="w"> </span>--audio-csv<span class="w"> </span>audio_notes.csv
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>run<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--csv<span class="w"> </span>video_notes.csv
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>run<span class="w"> </span>audio<span class="w"> </span>sync<span class="w"> </span>video.mp4<span class="w"> </span>--video-csv<span class="w"> </span>video_notes.csv<span class="w"> </span>--audio-csv<span class="w"> </span>audio_notes.csv
 </code></pre></div>
 <h2 id="этап-5-слияние-каналов">Этап 5: слияние каналов<a class="headerlink" href="#этап-5-слияние-каналов" title="Permanent link">&para;</a></h2>
 <p>Из нот видео и нот звука собирается один список; по каждой ноте записано, почему она принята или отброшена. Подробно — <code>mir/fusion/README.md</code>.</p>
 <h3 id="самопроверка-без-единого-файла_2">Самопроверка без единого файла<a class="headerlink" href="#самопроверка-без-единого-файла_2" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>run<span class="w"> </span>ablation
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>run<span class="w"> </span>ablation
 </code></pre></div>
 <p>Семь сценариев с известным ответом: каналы испорчены ошибками тех видов, что найдены на настоящих роликах. В каждом F1 слияния не ниже лучшего из каналов (NF-10).</p>
 <h3 id="свой-ролик">Свой ролик<a class="headerlink" href="#свой-ролик" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>run<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--csv<span class="w"> </span>video_notes.csv
-<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--csv<span class="w"> </span>audio_notes.csv
-<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>run<span class="w"> </span>fuse<span class="w"> </span>--video-csv<span class="w"> </span>video_notes.csv<span class="w"> </span>--audio-csv<span class="w"> </span>audio_notes.csv<span class="w"> </span>--midi<span class="w"> </span>fused.mid<span class="w"> </span>--roll<span class="w"> </span>fused.png
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>run<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--csv<span class="w"> </span>video_notes.csv
+<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>run<span class="w"> </span>audio<span class="w"> </span>analyze<span class="w"> </span>video.mp4<span class="w"> </span>--csv<span class="w"> </span>audio_notes.csv
+<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>run<span class="w"> </span>fuse<span class="w"> </span>--video-csv<span class="w"> </span>video_notes.csv<span class="w"> </span>--audio-csv<span class="w"> </span>audio_notes.csv<span class="w"> </span>--midi<span class="w"> </span>fused.mid<span class="w"> </span>--roll<span class="w"> </span>fused.png
 </code></pre></div>
 <p>Или одной командой — каналы, для которых файла ещё нет, будут разобраны и сохранены:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>run<span class="w"> </span>fuse<span class="w"> </span>video.mp4<span class="w"> </span>--video-csv<span class="w"> </span>video_notes.csv<span class="w"> </span>--audio-csv<span class="w"> </span>audio_notes.csv<span class="w"> </span>--midi<span class="w"> </span>fused.mid
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>run<span class="w"> </span>fuse<span class="w"> </span>video.mp4<span class="w"> </span>--video-csv<span class="w"> </span>video_notes.csv<span class="w"> </span>--audio-csv<span class="w"> </span>audio_notes.csv<span class="w"> </span>--midi<span class="w"> </span>fused.mid
 </code></pre></div>
 <p>Что проверять:</p>
 <ul>
@@ -5128,32 +5192,32 @@
 <p>Окно на Qt с тем же конвейером внутри (устройство — <code>app/README.md</code>, экраны — <a href="ui.html">«Интерфейс приложения»</a>).</p>
 <h3 id="сборка-и-запуск-windows">Сборка и запуск (Windows)<a class="headerlink" href="#сборка-и-запуск-windows" title="Permanent link">&para;</a></h3>
 <p>Один раз — Qt (около 1 ГБ, в папку <code>.qt</code> проекта, без учётной записи Qt):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>run<span class="w"> </span>app-setup
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>run<span class="w"> </span>app-setup
 </code></pre></div>
 <p>Затем сборка и запуск:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>run<span class="w"> </span>app-build
-<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>run<span class="w"> </span>app
-<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>run<span class="w"> </span>app<span class="w"> </span><span class="s2">"https://www.youtube.com/watch?v=4Tr0otuiQuU"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>run<span class="w"> </span>app-build
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>run<span class="w"> </span>app
+<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a>run<span class="w"> </span>app<span class="w"> </span><span class="s2">"https://www.youtube.com/watch?v=4Tr0otuiQuU"</span>
 </code></pre></div>
 <p>Нужна Visual Studio 2022 с компонентом C++ — та же, что для <code>run build</code>.</p>
 <h3 id="без-окна">Без окна<a class="headerlink" href="#без-окна" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>run<span class="w"> </span>transcribe<span class="w"> </span><span class="s2">"https://www.youtube.com/watch?v=4Tr0otuiQuU"</span><span class="w"> </span>--out<span class="w"> </span>output
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>run<span class="w"> </span>transcribe<span class="w"> </span><span class="s2">"https://www.youtube.com/watch?v=4Tr0otuiQuU"</span><span class="w"> </span>--out<span class="w"> </span>output
 </code></pre></div>
 <p>Весь конвейер в консоли: прогресс по этапам, сводка и файлы в <code>output</code>.</p>
 <h3 id="дистрибутив">Дистрибутив<a class="headerlink" href="#дистрибутив" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>run<span class="w"> </span>app-dist
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>run<span class="w"> </span>app-dist
 </code></pre></div>
-<p>Папка <code>dist\MIR</code> с программой, встроенным Python и FFmpeg; с Inno Setup 6.3+ (<code>winget install JRSoftware.InnoSetup</code>) — ещё и установщик <code>dist\MIR-setup-0.7.0.exe</code>. После сборки дистрибутив сам проверяется в окружении без Python и FFmpeg системы.</p>
+<p>Папка <code>dist\MIR</code> с программой, встроенным Python и FFmpeg; с Inno Setup 6.3+ (<code>winget install JRSoftware.InnoSetup</code>) — ещё и установщик <code>dist\MIR-setup-0.7.1.exe</code>. После сборки дистрибутив сам проверяется в окружении без Python и FFmpeg системы.</p>
 <h2 id="проверка-качества-кода">Проверка качества кода<a class="headerlink" href="#проверка-качества-кода" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>ruff<span class="w"> </span>check<span class="w"> </span>mir<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w">     </span><span class="c1"># линтер</span>
-<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>ruff<span class="w"> </span>format<span class="w"> </span>mir<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w">    </span><span class="c1"># форматирование</span>
-<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a>mypy<span class="w"> </span>mir<span class="w"> </span>scripts<span class="w"> </span>tests<span class="w">           </span><span class="c1"># типизация в строгом режиме (NF-16)</span>
-<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>pytest<span class="w"> </span>--cov<span class="o">=</span>mir<span class="w">                 </span><span class="c1"># покрытие тестами (NF-17)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>ruff<span class="w"> </span>check<span class="w"> </span>mir<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w">     </span><span class="c1"># линтер</span>
+<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>ruff<span class="w"> </span>format<span class="w"> </span>mir<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w">    </span><span class="c1"># форматирование</span>
+<a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>mypy<span class="w"> </span>mir<span class="w"> </span>scripts<span class="w"> </span>tests<span class="w">           </span><span class="c1"># типизация в строгом режиме (NF-16)</span>
+<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a>pytest<span class="w"> </span>--cov<span class="o">=</span>mir<span class="w">                 </span><span class="c1"># покрытие тестами (NF-17)</span>
 </code></pre></div>
 <p>Эти же проверки выполняет GitHub Actions при каждом коммите.</p>
 <h2 id="сборка-документации">Сборка документации<a class="headerlink" href="#сборка-документации" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>mkdocs<span class="w"> </span>serve<span class="w">     </span><span class="c1"># локальный просмотр на http://127.0.0.1:8000</span>
-<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>mkdocs<span class="w"> </span>build<span class="w">     </span><span class="c1"># статический сайт в site/</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>mkdocs<span class="w"> </span>serve<span class="w">     </span><span class="c1"># локальный просмотр на http://127.0.0.1:8000</span>
+<a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a>mkdocs<span class="w"> </span>build<span class="w">     </span><span class="c1"># статический сайт в site/</span>
 </code></pre></div>
 <p>Справочник API генерируется из docstrings при каждой сборке, поэтому не может разойтись с кодом.</p>
 <h2 id="что-проверять-при-приёмке-этапа-2">Что проверять при приёмке этапа 2<a class="headerlink" href="#что-проверять-при-приёмке-этапа-2" title="Permanent link">&para;</a></h2>

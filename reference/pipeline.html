@@ -2970,6 +2970,8 @@
       
         
       
+        
+      
     
     
     
@@ -3095,6 +3097,34 @@
     
   
     downloader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ingest/jsruntime.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    jsruntime
   
 
     
@@ -6233,19 +6263,19 @@ result = pipeline.rebuild(Options(key="C# minor"))  # doctest: +SKIP</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>mir/pipeline.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-701">701</a></span>
-<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-702">702</a></span>
-<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-703">703</a></span>
-<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-704">704</a></span>
-<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-705">705</a></span>
-<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-706">706</a></span>
-<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-707">707</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="mir.pipeline.key_choices--source--__codelineno-0-701" name="mir.pipeline.key_choices--source--__codelineno-0-701"></a><span class="k">def</span><span class="w"> </span><span class="nf">key_choices</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
-<a id="mir.pipeline.key_choices--source--__codelineno-0-702" name="mir.pipeline.key_choices--source--__codelineno-0-702"></a><span class="w">    </span><span class="sd">"""24 тональности для выбора в интерфейсе: по кругу квинт, мажоры, затем миноры."""</span>
-<a id="mir.pipeline.key_choices--source--__codelineno-0-703" name="mir.pipeline.key_choices--source--__codelineno-0-703"></a>    <span class="n">keys</span> <span class="o">=</span> <span class="p">[</span><span class="n">Key</span><span class="o">.</span><span class="n">from_tonic</span><span class="p">(</span><span class="n">tonic</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span> <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"major"</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">)</span> <span class="k">for</span> <span class="n">tonic</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">)]</span>
-<a id="mir.pipeline.key_choices--source--__codelineno-0-704" name="mir.pipeline.key_choices--source--__codelineno-0-704"></a>    <span class="n">keys</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="p">(</span><span class="n">k</span><span class="o">.</span><span class="n">mode</span> <span class="o">!=</span> <span class="s2">"major"</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">fifths</span><span class="p">))</span>
-<a id="mir.pipeline.key_choices--source--__codelineno-0-705" name="mir.pipeline.key_choices--source--__codelineno-0-705"></a>    <span class="k">return</span> <span class="p">[</span>
-<a id="mir.pipeline.key_choices--source--__codelineno-0-706" name="mir.pipeline.key_choices--source--__codelineno-0-706"></a>        <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="n">k</span><span class="o">.</span><span class="n">name</span><span class="p">(),</span> <span class="s2">"key_ru"</span><span class="p">:</span> <span class="n">k</span><span class="o">.</span><span class="n">name_ru</span><span class="p">(),</span> <span class="s2">"signature_ru"</span><span class="p">:</span> <span class="n">k</span><span class="o">.</span><span class="n">signature_ru</span><span class="p">()}</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span>
-<a id="mir.pipeline.key_choices--source--__codelineno-0-707" name="mir.pipeline.key_choices--source--__codelineno-0-707"></a>    <span class="p">]</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-709">709</a></span>
+<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-710">710</a></span>
+<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-711">711</a></span>
+<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-712">712</a></span>
+<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-713">713</a></span>
+<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-714">714</a></span>
+<span class="normal"><a href="#mir.pipeline.key_choices--source--__codelineno-0-715">715</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="mir.pipeline.key_choices--source--__codelineno-0-709" name="mir.pipeline.key_choices--source--__codelineno-0-709"></a><span class="k">def</span><span class="w"> </span><span class="nf">key_choices</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+<a id="mir.pipeline.key_choices--source--__codelineno-0-710" name="mir.pipeline.key_choices--source--__codelineno-0-710"></a><span class="w">    </span><span class="sd">"""24 тональности для выбора в интерфейсе: по кругу квинт, мажоры, затем миноры."""</span>
+<a id="mir.pipeline.key_choices--source--__codelineno-0-711" name="mir.pipeline.key_choices--source--__codelineno-0-711"></a>    <span class="n">keys</span> <span class="o">=</span> <span class="p">[</span><span class="n">Key</span><span class="o">.</span><span class="n">from_tonic</span><span class="p">(</span><span class="n">tonic</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span> <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"major"</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">)</span> <span class="k">for</span> <span class="n">tonic</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">)]</span>
+<a id="mir.pipeline.key_choices--source--__codelineno-0-712" name="mir.pipeline.key_choices--source--__codelineno-0-712"></a>    <span class="n">keys</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="p">(</span><span class="n">k</span><span class="o">.</span><span class="n">mode</span> <span class="o">!=</span> <span class="s2">"major"</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">fifths</span><span class="p">))</span>
+<a id="mir.pipeline.key_choices--source--__codelineno-0-713" name="mir.pipeline.key_choices--source--__codelineno-0-713"></a>    <span class="k">return</span> <span class="p">[</span>
+<a id="mir.pipeline.key_choices--source--__codelineno-0-714" name="mir.pipeline.key_choices--source--__codelineno-0-714"></a>        <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="n">k</span><span class="o">.</span><span class="n">name</span><span class="p">(),</span> <span class="s2">"key_ru"</span><span class="p">:</span> <span class="n">k</span><span class="o">.</span><span class="n">name_ru</span><span class="p">(),</span> <span class="s2">"signature_ru"</span><span class="p">:</span> <span class="n">k</span><span class="o">.</span><span class="n">signature_ru</span><span class="p">()}</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span>
+<a id="mir.pipeline.key_choices--source--__codelineno-0-715" name="mir.pipeline.key_choices--source--__codelineno-0-715"></a>    <span class="p">]</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -6270,11 +6300,11 @@ result = pipeline.rebuild(Options(key="C# minor"))  # doctest: +SKIP</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>mir/pipeline.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#mir.pipeline.meter_choices--source--__codelineno-0-710">710</a></span>
-<span class="normal"><a href="#mir.pipeline.meter_choices--source--__codelineno-0-711">711</a></span>
-<span class="normal"><a href="#mir.pipeline.meter_choices--source--__codelineno-0-712">712</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="mir.pipeline.meter_choices--source--__codelineno-0-710" name="mir.pipeline.meter_choices--source--__codelineno-0-710"></a><span class="k">def</span><span class="w"> </span><span class="nf">meter_choices</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<a id="mir.pipeline.meter_choices--source--__codelineno-0-711" name="mir.pipeline.meter_choices--source--__codelineno-0-711"></a><span class="w">    </span><span class="sd">"""Размеры для выбора в интерфейсе."""</span>
-<a id="mir.pipeline.meter_choices--source--__codelineno-0-712" name="mir.pipeline.meter_choices--source--__codelineno-0-712"></a>    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">_METERS</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#mir.pipeline.meter_choices--source--__codelineno-0-718">718</a></span>
+<span class="normal"><a href="#mir.pipeline.meter_choices--source--__codelineno-0-719">719</a></span>
+<span class="normal"><a href="#mir.pipeline.meter_choices--source--__codelineno-0-720">720</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="mir.pipeline.meter_choices--source--__codelineno-0-718" name="mir.pipeline.meter_choices--source--__codelineno-0-718"></a><span class="k">def</span><span class="w"> </span><span class="nf">meter_choices</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<a id="mir.pipeline.meter_choices--source--__codelineno-0-719" name="mir.pipeline.meter_choices--source--__codelineno-0-719"></a><span class="w">    </span><span class="sd">"""Размеры для выбора в интерфейсе."""</span>
+<a id="mir.pipeline.meter_choices--source--__codelineno-0-720" name="mir.pipeline.meter_choices--source--__codelineno-0-720"></a>    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">_METERS</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -6332,7 +6362,27 @@ result = pipeline.rebuild(Options(key="C# minor"))  # doctest: +SKIP</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>объяснение; <code>model</code> — скачаны ли веса.</p>
+                <p>объяснение; <code>model</code> — скачаны ли веса; <code>youtube</code> — пустая строка,</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>если загрузчик готов к YouTube, иначе что поставить; <code>yt_dlp</code> —</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>его версия; <code>js_runtime</code> — найденный движок JavaScript.</p>
               </div>
             </td>
           </tr>
@@ -6342,15 +6392,7 @@ result = pipeline.rebuild(Options(key="C# minor"))  # doctest: +SKIP</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>mir/pipeline.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-715">715</a></span>
-<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-716">716</a></span>
-<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-717">717</a></span>
-<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-718">718</a></span>
-<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-719">719</a></span>
-<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-720">720</a></span>
-<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-721">721</a></span>
-<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-722">722</a></span>
-<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-723">723</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-723">723</a></span>
 <span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-724">724</a></span>
 <span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-725">725</a></span>
 <span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-726">726</a></span>
@@ -6379,44 +6421,66 @@ result = pipeline.rebuild(Options(key="C# minor"))  # doctest: +SKIP</p>
 <span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-749">749</a></span>
 <span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-750">750</a></span>
 <span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-751">751</a></span>
-<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-752">752</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="mir.pipeline.tool_status--source--__codelineno-0-715" name="mir.pipeline.tool_status--source--__codelineno-0-715"></a><span class="k">def</span><span class="w"> </span><span class="nf">tool_status</span><span class="p">(</span><span class="n">options</span><span class="p">:</span> <span class="n">Options</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-716" name="mir.pipeline.tool_status--source--__codelineno-0-716"></a><span class="w">    </span><span class="sd">"""Что установлено из внешних программ — для окна настроек и первого запуска.</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-717" name="mir.pipeline.tool_status--source--__codelineno-0-717"></a>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-718" name="mir.pipeline.tool_status--source--__codelineno-0-718"></a><span class="sd">    Returns:</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-719" name="mir.pipeline.tool_status--source--__codelineno-0-719"></a><span class="sd">        `ffmpeg` и `musescore` — найденный путь или пустая строка;</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-720" name="mir.pipeline.tool_status--source--__codelineno-0-720"></a><span class="sd">        `transcription` — пустая строка, если нейросеть готова, иначе</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-721" name="mir.pipeline.tool_status--source--__codelineno-0-721"></a><span class="sd">        объяснение; `model` — скачаны ли веса.</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-722" name="mir.pipeline.tool_status--source--__codelineno-0-722"></a><span class="sd">    """</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-723" name="mir.pipeline.tool_status--source--__codelineno-0-723"></a>    <span class="kn">import</span><span class="w"> </span><span class="nn">importlib</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-724" name="mir.pipeline.tool_status--source--__codelineno-0-724"></a>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-725" name="mir.pipeline.tool_status--source--__codelineno-0-725"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">mir.audio.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelRegistry</span><span class="p">,</span> <span class="n">backend_status</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-726" name="mir.pipeline.tool_status--source--__codelineno-0-726"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">mir.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_musescore</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-727" name="mir.pipeline.tool_status--source--__codelineno-0-727"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">mir.ingest.demuxer</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_ffmpeg</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-728" name="mir.pipeline.tool_status--source--__codelineno-0-728"></a>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-729" name="mir.pipeline.tool_status--source--__codelineno-0-729"></a>    <span class="c1"># Библиотеки могли поставить только что, из окна программы (#45): без</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-730" name="mir.pipeline.tool_status--source--__codelineno-0-730"></a>    <span class="c1"># сброса кэша путей импорта новые пакеты были бы не видны до перезапуска.</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-731" name="mir.pipeline.tool_status--source--__codelineno-0-731"></a>    <span class="n">importlib</span><span class="o">.</span><span class="n">invalidate_caches</span><span class="p">()</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-732" name="mir.pipeline.tool_status--source--__codelineno-0-732"></a>    <span class="n">options</span> <span class="o">=</span> <span class="n">options</span> <span class="ow">or</span> <span class="n">Options</span><span class="p">()</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-733" name="mir.pipeline.tool_status--source--__codelineno-0-733"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-734" name="mir.pipeline.tool_status--source--__codelineno-0-734"></a>        <span class="n">ffmpeg</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">find_ffmpeg</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-735" name="mir.pipeline.tool_status--source--__codelineno-0-735"></a>    <span class="k">except</span> <span class="n">MirError</span><span class="p">:</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-736" name="mir.pipeline.tool_status--source--__codelineno-0-736"></a>        <span class="n">ffmpeg</span> <span class="o">=</span> <span class="s2">""</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-737" name="mir.pipeline.tool_status--source--__codelineno-0-737"></a>    <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">musescore</span><span class="p">:</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-738" name="mir.pipeline.tool_status--source--__codelineno-0-738"></a>        <span class="n">musescore</span> <span class="o">=</span> <span class="n">options</span><span class="o">.</span><span class="n">musescore</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">musescore</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="s2">""</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-739" name="mir.pipeline.tool_status--source--__codelineno-0-739"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-740" name="mir.pipeline.tool_status--source--__codelineno-0-740"></a>        <span class="n">found</span> <span class="o">=</span> <span class="n">find_musescore</span><span class="p">()</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-741" name="mir.pipeline.tool_status--source--__codelineno-0-741"></a>        <span class="n">musescore</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="k">if</span> <span class="n">found</span> <span class="k">else</span> <span class="s2">""</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-742" name="mir.pipeline.tool_status--source--__codelineno-0-742"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-743" name="mir.pipeline.tool_status--source--__codelineno-0-743"></a>        <span class="n">config</span> <span class="o">=</span> <span class="n">load_config</span><span class="p">(</span><span class="n">overrides</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">overrides</span><span class="p">())</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-744" name="mir.pipeline.tool_status--source--__codelineno-0-744"></a>        <span class="n">located</span> <span class="o">=</span> <span class="n">ModelRegistry</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">ingest</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">model_path</span><span class="p">)</span><span class="o">.</span><span class="n">locate</span><span class="p">()</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-745" name="mir.pipeline.tool_status--source--__codelineno-0-745"></a>    <span class="k">except</span> <span class="n">MirError</span><span class="p">:</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-746" name="mir.pipeline.tool_status--source--__codelineno-0-746"></a>        <span class="n">located</span> <span class="o">=</span> <span class="kc">None</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-747" name="mir.pipeline.tool_status--source--__codelineno-0-747"></a>    <span class="k">return</span> <span class="p">{</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-748" name="mir.pipeline.tool_status--source--__codelineno-0-748"></a>        <span class="s2">"ffmpeg"</span><span class="p">:</span> <span class="n">ffmpeg</span><span class="p">,</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-749" name="mir.pipeline.tool_status--source--__codelineno-0-749"></a>        <span class="s2">"musescore"</span><span class="p">:</span> <span class="n">musescore</span><span class="p">,</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-750" name="mir.pipeline.tool_status--source--__codelineno-0-750"></a>        <span class="s2">"transcription"</span><span class="p">:</span> <span class="n">backend_status</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-751" name="mir.pipeline.tool_status--source--__codelineno-0-751"></a>        <span class="s2">"model"</span><span class="p">:</span> <span class="n">located</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span>
-<a id="mir.pipeline.tool_status--source--__codelineno-0-752" name="mir.pipeline.tool_status--source--__codelineno-0-752"></a>    <span class="p">}</span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-752">752</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-753">753</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-754">754</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-755">755</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-756">756</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-757">757</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-758">758</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-759">759</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-760">760</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-761">761</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-762">762</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-763">763</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-764">764</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-765">765</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-766">766</a></span>
+<span class="normal"><a href="#mir.pipeline.tool_status--source--__codelineno-0-767">767</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="mir.pipeline.tool_status--source--__codelineno-0-723" name="mir.pipeline.tool_status--source--__codelineno-0-723"></a><span class="k">def</span><span class="w"> </span><span class="nf">tool_status</span><span class="p">(</span><span class="n">options</span><span class="p">:</span> <span class="n">Options</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-724" name="mir.pipeline.tool_status--source--__codelineno-0-724"></a><span class="w">    </span><span class="sd">"""Что установлено из внешних программ — для окна настроек и первого запуска.</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-725" name="mir.pipeline.tool_status--source--__codelineno-0-725"></a>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-726" name="mir.pipeline.tool_status--source--__codelineno-0-726"></a><span class="sd">    Returns:</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-727" name="mir.pipeline.tool_status--source--__codelineno-0-727"></a><span class="sd">        `ffmpeg` и `musescore` — найденный путь или пустая строка;</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-728" name="mir.pipeline.tool_status--source--__codelineno-0-728"></a><span class="sd">        `transcription` — пустая строка, если нейросеть готова, иначе</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-729" name="mir.pipeline.tool_status--source--__codelineno-0-729"></a><span class="sd">        объяснение; `model` — скачаны ли веса; `youtube` — пустая строка,</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-730" name="mir.pipeline.tool_status--source--__codelineno-0-730"></a><span class="sd">        если загрузчик готов к YouTube, иначе что поставить; `yt_dlp` —</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-731" name="mir.pipeline.tool_status--source--__codelineno-0-731"></a><span class="sd">        его версия; `js_runtime` — найденный движок JavaScript.</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-732" name="mir.pipeline.tool_status--source--__codelineno-0-732"></a><span class="sd">    """</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-733" name="mir.pipeline.tool_status--source--__codelineno-0-733"></a>    <span class="kn">import</span><span class="w"> </span><span class="nn">importlib</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-734" name="mir.pipeline.tool_status--source--__codelineno-0-734"></a>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-735" name="mir.pipeline.tool_status--source--__codelineno-0-735"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">mir.audio.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelRegistry</span><span class="p">,</span> <span class="n">backend_status</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-736" name="mir.pipeline.tool_status--source--__codelineno-0-736"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">mir.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_musescore</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-737" name="mir.pipeline.tool_status--source--__codelineno-0-737"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">mir.ingest.demuxer</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_ffmpeg</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-738" name="mir.pipeline.tool_status--source--__codelineno-0-738"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">mir.ingest.jsruntime</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_js_runtimes</span><span class="p">,</span> <span class="n">youtube_problem</span><span class="p">,</span> <span class="n">ytdlp_version</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-739" name="mir.pipeline.tool_status--source--__codelineno-0-739"></a>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-740" name="mir.pipeline.tool_status--source--__codelineno-0-740"></a>    <span class="c1"># Библиотеки могли поставить только что, из окна программы (#45): без</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-741" name="mir.pipeline.tool_status--source--__codelineno-0-741"></a>    <span class="c1"># сброса кэша путей импорта новые пакеты были бы не видны до перезапуска.</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-742" name="mir.pipeline.tool_status--source--__codelineno-0-742"></a>    <span class="n">importlib</span><span class="o">.</span><span class="n">invalidate_caches</span><span class="p">()</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-743" name="mir.pipeline.tool_status--source--__codelineno-0-743"></a>    <span class="n">options</span> <span class="o">=</span> <span class="n">options</span> <span class="ow">or</span> <span class="n">Options</span><span class="p">()</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-744" name="mir.pipeline.tool_status--source--__codelineno-0-744"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-745" name="mir.pipeline.tool_status--source--__codelineno-0-745"></a>        <span class="n">ffmpeg</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">find_ffmpeg</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-746" name="mir.pipeline.tool_status--source--__codelineno-0-746"></a>    <span class="k">except</span> <span class="n">MirError</span><span class="p">:</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-747" name="mir.pipeline.tool_status--source--__codelineno-0-747"></a>        <span class="n">ffmpeg</span> <span class="o">=</span> <span class="s2">""</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-748" name="mir.pipeline.tool_status--source--__codelineno-0-748"></a>    <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">musescore</span><span class="p">:</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-749" name="mir.pipeline.tool_status--source--__codelineno-0-749"></a>        <span class="n">musescore</span> <span class="o">=</span> <span class="n">options</span><span class="o">.</span><span class="n">musescore</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">musescore</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="s2">""</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-750" name="mir.pipeline.tool_status--source--__codelineno-0-750"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-751" name="mir.pipeline.tool_status--source--__codelineno-0-751"></a>        <span class="n">found</span> <span class="o">=</span> <span class="n">find_musescore</span><span class="p">()</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-752" name="mir.pipeline.tool_status--source--__codelineno-0-752"></a>        <span class="n">musescore</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="k">if</span> <span class="n">found</span> <span class="k">else</span> <span class="s2">""</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-753" name="mir.pipeline.tool_status--source--__codelineno-0-753"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-754" name="mir.pipeline.tool_status--source--__codelineno-0-754"></a>        <span class="n">config</span> <span class="o">=</span> <span class="n">load_config</span><span class="p">(</span><span class="n">overrides</span><span class="o">=</span><span class="n">options</span><span class="o">.</span><span class="n">overrides</span><span class="p">())</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-755" name="mir.pipeline.tool_status--source--__codelineno-0-755"></a>        <span class="n">located</span> <span class="o">=</span> <span class="n">ModelRegistry</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">ingest</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">model_path</span><span class="p">)</span><span class="o">.</span><span class="n">locate</span><span class="p">()</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-756" name="mir.pipeline.tool_status--source--__codelineno-0-756"></a>    <span class="k">except</span> <span class="n">MirError</span><span class="p">:</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-757" name="mir.pipeline.tool_status--source--__codelineno-0-757"></a>        <span class="n">located</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-758" name="mir.pipeline.tool_status--source--__codelineno-0-758"></a>    <span class="n">runtimes</span> <span class="o">=</span> <span class="n">find_js_runtimes</span><span class="p">()</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-759" name="mir.pipeline.tool_status--source--__codelineno-0-759"></a>    <span class="k">return</span> <span class="p">{</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-760" name="mir.pipeline.tool_status--source--__codelineno-0-760"></a>        <span class="s2">"ffmpeg"</span><span class="p">:</span> <span class="n">ffmpeg</span><span class="p">,</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-761" name="mir.pipeline.tool_status--source--__codelineno-0-761"></a>        <span class="s2">"musescore"</span><span class="p">:</span> <span class="n">musescore</span><span class="p">,</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-762" name="mir.pipeline.tool_status--source--__codelineno-0-762"></a>        <span class="s2">"transcription"</span><span class="p">:</span> <span class="n">backend_status</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-763" name="mir.pipeline.tool_status--source--__codelineno-0-763"></a>        <span class="s2">"model"</span><span class="p">:</span> <span class="n">located</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-764" name="mir.pipeline.tool_status--source--__codelineno-0-764"></a>        <span class="s2">"youtube"</span><span class="p">:</span> <span class="n">youtube_problem</span><span class="p">(),</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-765" name="mir.pipeline.tool_status--source--__codelineno-0-765"></a>        <span class="s2">"yt_dlp"</span><span class="p">:</span> <span class="n">ytdlp_version</span><span class="p">(),</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-766" name="mir.pipeline.tool_status--source--__codelineno-0-766"></a>        <span class="s2">"js_runtime"</span><span class="p">:</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">runtimes</span><span class="o">.</span><span class="n">values</span><span class="p">()))[</span><span class="s2">"path"</span><span class="p">]</span> <span class="k">if</span> <span class="n">runtimes</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
+<a id="mir.pipeline.tool_status--source--__codelineno-0-767" name="mir.pipeline.tool_status--source--__codelineno-0-767"></a>    <span class="p">}</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
