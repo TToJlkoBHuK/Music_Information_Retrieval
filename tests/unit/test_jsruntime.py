@@ -23,7 +23,7 @@ def no_runtimes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 def test_runtime_outside_path_is_found(no_runtimes: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Deno поставили через winget, а программа запущена из старого терминала."""
     name = "deno.exe" if os.name == "nt" else "deno"
-    (no_runtimes / name).write_text("")
+    (no_runtimes / name).touch()
     assert jsruntime.find_js_runtimes() == {"deno": {"path": str(no_runtimes / name)}}
 
 
