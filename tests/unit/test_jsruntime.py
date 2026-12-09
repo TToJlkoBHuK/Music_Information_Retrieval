@@ -71,6 +71,17 @@ def test_deno_from_pip_package(no_runtimes: Path, monkeypatch: pytest.MonkeyPatc
     assert jsruntime.find_js_runtimes() == {"deno": {"path": str(deno)}}
 
 
+def test_own_deno_before_installer_folders(
+    no_runtimes: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Встроенный в дистрибутив Deno важнее того, что поставил winget."""
+    name = "deno.exe" if os.name == "nt" else "deno"
+    (no_runtimes / name).touch()
+    bundled = no_runtimes / "MIR" / "python" / "Lib" / "site-packages" / "bin" / name
+    monkeypatch.setattr(jsruntime, "_pip_deno", lambda: bundled)
+    assert jsruntime.find_js_runtimes()["deno"] == {"path": str(bundled)}
+
+
 def test_commands_quote_paths_with_spaces(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "executable", r"C:\Users\Анна Петрова\MIR\python\python.exe")
     assert jsruntime.pip_command("yt-dlp[default]", "deno") == (
