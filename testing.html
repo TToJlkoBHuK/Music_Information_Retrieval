@@ -4426,7 +4426,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>mir<span class="w"> </span>pytest<span class="w"> </span>tests<span class="w"> </span>--cov<span class="o">=</span>mir<span class="w"> </span>--cov-report<span class="o">=</span>html:data/output/coverage
 </code></pre></div>
 <h2 id="что-сейчас-проверяется">Что сейчас проверяется<a class="headerlink" href="#что-сейчас-проверяется" title="Permanent link">&para;</a></h2>
-<p>640 тестов на Python (588 модульных, 52 интеграционных), 16 проверок ядра на C++ и 45 тестов приложения на C++ (QtTest). Тесты, которым нужны PyTorch, FFmpeg, music21 или собранное нативное ядро, без них пропускаются.</p>
+<p>644 теста на Python (592 модульных, 52 интеграционных), 16 проверок ядра на C++ и 45 тестов приложения на C++ (QtTest). Тесты, которым нужны PyTorch, FFmpeg, music21 или собранное нативное ядро, без них пропускаются.</p>
 <h3 id="этап-2--загрузка">Этап 2 — загрузка<a class="headerlink" href="#этап-2--загрузка" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -4464,8 +4464,8 @@
 </tr>
 <tr>
 <td><code>test_jsruntime.py</code></td>
-<td>8</td>
-<td>Движок JavaScript для YouTube: Deno находится и вне <code>PATH</code> (поставлен через winget, программа запущена из старого терминала) и как пакет Python; пути с пробелами в командах — в кавычках; диагноз «устаревший yt-dlp» прежде «нет движка»; параметры <code>js_runtimes</code> и запасные скрипты <code>ejs:github</code> для yt-dlp</td>
+<td>9</td>
+<td>Движок JavaScript для YouTube: Deno находится и вне <code>PATH</code> (поставлен через winget, программа запущена из старого терминала) и как пакет Python, причём свой встроенный важнее найденного в папках установщиков; пути с пробелами в командах — в кавычках; диагноз «устаревший yt-dlp» прежде «нет движка»; параметры <code>js_runtimes</code> и запасные скрипты <code>ejs:github</code> для yt-dlp</td>
 </tr>
 <tr>
 <td><code>test_proxycheck.py</code></td>
@@ -4712,8 +4712,8 @@
 </tr>
 <tr>
 <td><code>test_build_dist.py</code></td>
-<td>6</td>
-<td>Дистрибутив (#45): зависимости из <code>pyproject.toml</code> без PyTorch и с <code>yt-dlp[default]</code>, встраиваемый Python той же ветки, пути <code>python3XX._pth</code> для pip, прокладка Chocolatey вместо FFmpeg не копируется, русский вывод на консоли в cp1252</td>
+<td>9</td>
+<td>Дистрибутив (#45): зависимости из <code>pyproject.toml</code> без PyTorch и с <code>yt-dlp[default]</code>; Deno в дистрибутиве, его <code>deno.exe</code> переживает чистку лаунчеров pip, а самопроверка требует именно встроенный; встраиваемый Python той же ветки, пути <code>python3XX._pth</code> для pip, прокладка Chocolatey вместо FFmpeg не копируется, русский вывод на консоли в cp1252</td>
 </tr>
 </tbody>
 </table>
