@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mir"
-version = "0.7.0"
+version = "0.7.1"
 description = "Преобразование piano-visualizer-видео в читаемый нотный лист"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,7 +12,9 @@ license = { text = "MIT" }
 authors = [{ name = "TToJlkoBHuK" }]
 
 dependencies = [
-    "yt-dlp>=2024.1.0",
+    # [default] ставит и yt-dlp-ejs: с 2025.11.12 без него и движка
+    # JavaScript YouTube не разбирается (mir/ingest/jsruntime.py).
+    "yt-dlp[default]>=2025.11.12",
     "tomli>=2.0; python_version < '3.11'",
     # Декодирование видео и обработка кадров. Нужен именно
     # opencv-python-headless: серверный и контейнерный запуск не имеют

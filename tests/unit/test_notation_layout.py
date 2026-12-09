@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from fractions import Fraction
 
 import numpy as np
@@ -132,6 +133,16 @@ def _chord(pitch: int, start: F, end: F, staff: int = UPPER, voice: int = 1) -> 
 
 
 class TestMeasures:
+    def test_unwritable_durations_are_reported_once(self, caplog: pytest.LogCaptureFixture) -> None:
+        """Остатки 1/12 в двух тактах — одна строка журнала с номерами тактов, а не по строке."""
+        chords = [_chord(60, F(0), F(1, 12)), _chord(62, F(4), F(4) + F(1, 12))]
+        with caplog.at_level(logging.WARNING, logger="mir.notation.rests"):
+            layout_measures(chords, Meter(subdivision=3), steady_pulses(0.5, 40))
+        lines = [r.getMessage() for r in caplog.records if r.name == "mir.notation.rests"]
+        assert len(lines) == 1, lines
+        assert "1/12 ×2" in lines[0]
+        assert lines[0].endswith("такты 1, 2")
+
     def test_note_across_barline_is_tied(self) -> None:
         beats = steady_pulses(0.5, 40)
         measures = layout_measures([_chord(60, F(3), F(6))], Meter(), beats)

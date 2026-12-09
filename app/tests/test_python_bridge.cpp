@@ -61,7 +61,8 @@ private slots:
 
     void toolStatus() {
         const QVariantMap status = backend_->toolStatus(PipelineOptions());
-        for (const char* key : {"ffmpeg", "musescore", "transcription", "model"}) {
+        for (const char* key :
+             {"ffmpeg", "musescore", "transcription", "model", "youtube", "yt_dlp", "js_runtime"}) {
             QVERIFY2(status.contains(QString::fromLatin1(key)), key);
         }
     }

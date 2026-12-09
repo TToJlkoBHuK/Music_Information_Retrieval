@@ -47,7 +47,8 @@ public slots:
     void appendLog(const QString& line);
     void openSettings();
     void showAbout();
-    // Проверка внешних программ при запуске: без FFmpeg разбор невозможен.
+    // Проверка внешних программ при запуске: без FFmpeg разбор невозможен,
+    // без свежего yt-dlp и движка JavaScript не скачиваются ролики YouTube.
     void checkTools();
 
 signals:
@@ -108,6 +109,7 @@ private:
     QString runningSource_;
     QString python_;
     bool running_ = false;
+    Stage loggedStage_ = Stage::Unknown;  // журнал действий: смена этапа
 };
 
 }  // namespace mir

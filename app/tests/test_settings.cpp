@@ -84,6 +84,17 @@ private slots:
         QVERIFY(cpu[1].join(QLatin1Char(' ')).contains(QStringLiteral("piano_transcription_inference")));
         QVERIFY(mir::InstallDialog::commands(true)[0].join(QLatin1Char(' ')).contains(QStringLiteral("/whl/cu")));
     }
+
+    void loaderUpdateCommand() {
+        // Свежий yt-dlp со скриптами для YouTube и Deno — одним вызовом pip.
+        const mir::InstallDialog::Plan plan = mir::InstallDialog::loaderPlan();
+        QCOMPARE(plan.steps.size(), 1);
+        const QStringList& step = plan.steps.first();
+        QVERIFY(step.contains(QStringLiteral("-U")));
+        QVERIFY(step.contains(QStringLiteral("yt-dlp[default]")));
+        QVERIFY(step.contains(QStringLiteral("deno")));
+        QVERIFY(!plan.done.isEmpty());
+    }
 };
 
 QTEST_MAIN(TestSettings)

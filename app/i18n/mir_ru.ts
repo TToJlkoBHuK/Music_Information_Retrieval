@@ -19,6 +19,18 @@
 <context>
     <name>mir::InstallDialog</name>
     <message>
+        <source>Updated. Restart the program so that the new loader is used.</source>
+        <translation>Обновлено. Перезапустите программу, чтобы заработал новый загрузчик.</translation>
+    </message>
+    <message>
+        <source>YouTube changes the protection of its video links from time to time, and only a fresh version of the loader (yt-dlp) gets past it. The loader and the JavaScript engine Deno it needs will be downloaded: about 50 MB.</source>
+        <translation>YouTube время от времени меняет защиту ссылок на видео, и справляется с ней только свежая версия загрузчика (yt-dlp). Будут скачаны загрузчик и нужный ему движок JavaScript Deno — около 50 МБ.</translation>
+    </message>
+    <message>
+        <source>Update the YouTube loader</source>
+        <translation>Обновление загрузчика YouTube</translation>
+    </message>
+    <message>
         <source>Install sound recognition</source>
         <translation>Установка распознавания звука</translation>
     </message>
@@ -73,6 +85,10 @@
 </context>
 <context>
     <name>mir::MainWindow</name>
+    <message>
+        <source>Videos from YouTube will not download until this is fixed (video files from the computer work as usual). The quickest way: Settings (⚙) → Components → «Update the YouTube loader».</source>
+        <translation>Ролики с YouTube не скачаются, пока это не исправить (видеофайлы с компьютера разбираются как обычно). Быстрее всего так: Настройки (⚙) → «Компоненты» → «Обновить загрузчик YouTube».</translation>
+    </message>
     <message>
         <source>Piano Score Transcriber</source>
         <translation>Расшифровка нот</translation>
@@ -450,6 +466,14 @@ MIDI и MusicXML готовы — сохраните их справа. Путь
 <context>
     <name>mir::SettingsDialog</name>
     <message>
+        <source>Update the YouTube loader…</source>
+        <translation>Обновить загрузчик YouTube…</translation>
+    </message>
+    <message>
+        <source>ready — yt-dlp %1, JavaScript: %2</source>
+        <translation>готов — yt-dlp %1, JavaScript: %2</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
@@ -632,6 +656,18 @@ MIDI и MusicXML готовы — сохраните их справа. Путь
     <message>
         <source>Install sound recognition…</source>
         <translation>Установить распознавание звука…</translation>
+    </message>
+    <message>
+        <source>Keep a log of my actions (helps to find errors)</source>
+        <translation>Вести журнал действий (помогает найти ошибки)</translation>
+    </message>
+    <message>
+        <source>A text file on this computer: which buttons were pressed, what was chosen, how the processing went. It is not sent anywhere.</source>
+        <translation>Текстовый файл на этом компьютере: какие кнопки нажимались, что выбиралось, как шла обработка. Никуда не отправляется.</translation>
+    </message>
+    <message>
+        <source>Open the log folder</source>
+        <translation>Открыть папку журналов</translation>
     </message>
 </context>
 <context>
